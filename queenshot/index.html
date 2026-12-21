@@ -225,7 +225,7 @@ google.script = google.script || {};
   @keyframes waitSlide { 0% { left: -45%; } 55% { left: 55%; } 100% { left: 100%; } }
 
   /* ===== V98 graphics pass: icons, frames, juice ===== */
-  h1, h2, h3, .navbtn, #hudName, .bootpct { font-family: 'Cinzel', 'Trebuchet MS', Georgia, serif; }
+  h1, h2, h3, #hudName, .bootpct { font-family: 'Cinzel', 'Trebuchet MS', Georgia, serif; }
   .ic { display: inline-block; width: 1.12em; height: 1.12em; vertical-align: -0.22em; }
   .ic svg { width: 100%; height: 100%; display: block; }
   .view { animation: qsViewIn 0.18s ease both; }
@@ -1483,11 +1483,11 @@ var W3_BILLBOARDS_STATIC_ = null;
 var w3yaw = 0.65, w3pitch = 0.74, w3dist = 40, w3tx = 0, w3tz = 0, w3PanMode = false;
 /* V98: soft blob shadow texture, shared by the world and the town. */
 function qsBlobTex_() { if (qsBlobTex_.t) return qsBlobTex_.t; var cv = document.createElement('canvas'); cv.width = cv.height = 128; var x = cv.getContext('2d'); var g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(0.7, 'rgba(0,0,0,0.20)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); qsBlobTex_.t = new THREE.CanvasTexture(cv); return qsBlobTex_.t; }
-function qsBlob_(size, opacity) { var m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: qsBlobTex_(), transparent: true, opacity: opacity == null ? 0.85 : opacity, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; return m; }
+function qsBlob_(size, opacity) { var m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: qsBlobTex_(), transparent: true, opacity: opacity == null ? 0.85 : opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.06; return m; }
 /* V98: procedural detail noise (multiplies over the world vertex colors). */
-function qsDetailCanvas_() { var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'); x.fillStyle = '#f4f4f4'; x.fillRect(0, 0, 256, 256); var i; for (i = 0; i < 2400; i++) { x.fillStyle = i % 3 ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.07)'; var sz = 1 + (i % 3); x.fillRect((i * 67) % 256, (i * 97) % 256, sz, sz); } for (i = 0; i < 22; i++) { x.fillStyle = 'rgba(0,0,0,0.035)'; x.beginPath(); x.ellipse((i * 53) % 256, (i * 89) % 256, 14 + (i % 4) * 7, 9 + (i % 3) * 5, i, 0, 6.29); x.fill(); } return cv; }
+function qsDetailCanvas_() { var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'); x.fillStyle = '#f4f4f4'; x.fillRect(0, 0, 256, 256); var i; for (i = 0; i < 2400; i++) { x.fillStyle = i % 3 ? 'rgba(0,0,0,0.085)' : 'rgba(255,255,255,0.09)'; var sz = 1 + (i % 3); x.fillRect((i * 67) % 256, (i * 97) % 256, sz, sz); } for (i = 0; i < 22; i++) { x.fillStyle = 'rgba(0,0,0,0.05)'; x.beginPath(); x.ellipse((i * 53) % 256, (i * 89) % 256, 14 + (i % 4) * 7, 9 + (i % 3) * 5, i, 0, 6.29); x.fill(); } return cv; }
 /* V98: soft water streaks, scrolled by the world tick. */
-function qsWaterCanvas_() { var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'); x.fillStyle = '#eef7fa'; x.fillRect(0, 0, 256, 256); var i; for (i = 0; i < 46; i++) { x.strokeStyle = 'rgba(140,190,220,' + (0.10 + (i % 4) * 0.045) + ')'; x.lineWidth = 1.6 + (i % 3); x.beginPath(); var y0 = (i * 29) % 256; x.moveTo((i * 41) % 256, y0); x.bezierCurveTo((i * 41 + 40) % 256, y0 - 5, (i * 41 + 80) % 256, y0 + 5, (i * 41 + 128) % 256, y0); x.stroke(); } for (i = 0; i < 500; i++) { x.fillStyle = 'rgba(120,170,205,0.05)'; x.fillRect((i * 71) % 256, (i * 37) % 256, 2, 2); } return cv; }
+function qsWaterCanvas_() { var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'); x.fillStyle = '#eef7fa'; x.fillRect(0, 0, 256, 256); var i; for (i = 0; i < 46; i++) { x.strokeStyle = 'rgba(120,175,215,' + (0.16 + (i % 4) * 0.06) + ')'; x.lineWidth = 2 + (i % 3); x.beginPath(); var y0 = (i * 29) % 256; x.moveTo((i * 41) % 256, y0); x.bezierCurveTo((i * 41 + 40) % 256, y0 - 5, (i * 41 + 80) % 256, y0 + 5, (i * 41 + 128) % 256, y0); x.stroke(); } for (i = 0; i < 500; i++) { x.fillStyle = 'rgba(120,170,205,0.05)'; x.fillRect((i * 71) % 256, (i * 37) % 256, 2, 2); } return cv; }
 /* V98: adaptive quality. Watches the real frame rate and quietly sheds
    pixel ratio, shadows and particles on phones that struggle, and gives
    them back when the frames recover. Nobody picks a mode. */
@@ -1520,7 +1520,7 @@ function w3TextSprite_(lines, scale, color, opacity) {
   return sp; }
 function w3Castle_(roofColor, gold) {
   var g = new THREE.Group();
-  g.add(qsBlob_(3.1, 0.8));
+  g.add(qsBlob_(3.4, 0.9));
   var wall = 0xe6d3ac, wall2 = 0xeee0bd;
   var base = w3mesh_(new THREE.BoxGeometry(1.9, 0.7, 1.9), wall); base.position.y = 0.35; g.add(base);
   var keep = w3mesh_(new THREE.BoxGeometry(0.95, 1.5, 0.95), wall2); keep.position.y = 1.45; g.add(keep);
@@ -1658,7 +1658,7 @@ function world3dBuild_() {
   var box = el('world3dBox');
   if (!box || typeof THREE === 'undefined') return false;
   var scene = new THREE.Scene();
-  var skyCv = document.createElement('canvas'); skyCv.width = 4; skyCv.height = 256; var sgx = skyCv.getContext('2d'); var sgrad = sgx.createLinearGradient(0, 0, 0, 256); sgrad.addColorStop(0, '#3d7ac2'); sgrad.addColorStop(0.55, '#5aa9e6'); sgrad.addColorStop(1, '#a9d5f2'); sgx.fillStyle = sgrad; sgx.fillRect(0, 0, 4, 256); scene.background = new THREE.CanvasTexture(skyCv);
+  var skyCv = document.createElement('canvas'); skyCv.width = 4; skyCv.height = 256; var sgx = skyCv.getContext('2d'); var sgrad = sgx.createLinearGradient(0, 0, 0, 256); sgrad.addColorStop(0, '#2f66ad'); sgrad.addColorStop(0.55, '#5aa9e6'); sgrad.addColorStop(1, '#a9d5f2'); sgx.fillStyle = sgrad; sgx.fillRect(0, 0, 4, 256); scene.background = new THREE.CanvasTexture(skyCv);
   scene.fog = new THREE.Fog(0x5aa9e6, 110, 300);
   var camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500);
   var renderer;
@@ -1710,7 +1710,7 @@ function world3dBuild_() {
   terrain.scale.set(W3_PITCH_, 1, W3_PITCH_);
   terrain.receiveShadow = true; terrain.castShadow = true;
   root.add(terrain);
-  var waterTex = new THREE.CanvasTexture(qsWaterCanvas_()); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(8, 8); waterTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  var waterTex = new THREE.CanvasTexture(qsWaterCanvas_()); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(6, 6); waterTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   var waterTex2 = new THREE.CanvasTexture(qsWaterCanvas_()); waterTex2.wrapS = waterTex2.wrapT = THREE.RepeatWrapping; waterTex2.repeat.set(5, 5);
   var water = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ color: 0x40a0c6, transparent: true, opacity: 0.85, map: waterTex }));
   water.rotation.x = -Math.PI / 2; water.position.y = 0.3; root.add(water);
@@ -1828,7 +1828,7 @@ function world3dRebuildDyn_() {
     bst.position.set(w3WX_(mn.x), w3TileH_(mn.x, mn.y), w3WZ_(mn.y));
     bst.rotation.y = worldHash(mn.x, mn.y, 91) * 6.28;
     dyn.add(bst);
-    var mbl = qsBlob_(1.8, 0.75); mbl.position.set(w3WX_(mn.x), w3TileH_(mn.x, mn.y) + 0.04, w3WZ_(mn.y)); dyn.add(mbl);
+    var mbl = qsBlob_(1.8, 0.75); mbl.position.set(w3WX_(mn.x), w3TileH_(mn.x, mn.y) + 0.09, w3WZ_(mn.y)); dyn.add(mbl);
     var mic = w3TextSprite_([mn.icon + ' ' + fmt(mn.power)], 2.6, mn.beaten ? '#cccccc' : '#ffb3b3');
     mic.position.set(w3WX_(mn.x), w3TileH_(mn.x, mn.y) + 1.75, w3WZ_(mn.y));
     dyn.add(mic);
