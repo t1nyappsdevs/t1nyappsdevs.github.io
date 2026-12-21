@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#101828"/>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <defs>
+    <radialGradient id="g" cx="50%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#22355c"/>
+      <stop offset="100%" stop-color="#101828"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(30 256 256)">
+    <polygon points="246,64 266,64 256,30" fill="#d7dee8"/>
+    <rect x="246" y="64" width="20" height="296" fill="#d7dee8"/>
+    <rect x="214" y="360" width="84" height="16" rx="7" fill="#e9b949"/>
+    <rect x="248" y="376" width="16" height="44" fill="#6b4a2a"/>
+    <circle cx="256" cy="434" r="12" fill="#e9b949"/>
+  </g>
+  <g transform="rotate(-30 256 256)">
+    <polygon points="246,64 266,64 256,30" fill="#c3cedd"/>
+    <rect x="246" y="64" width="20" height="296" fill="#c3cedd"/>
+    <rect x="214" y="360" width="84" height="16" rx="7" fill="#e9b949"/>
+    <rect x="248" y="376" width="16" height="44" fill="#6b4a2a"/>
+    <circle cx="256" cy="434" r="12" fill="#e9b949"/>
+  </g>
+  <path d="M256 190 L362 226 V332 C362 408 311 449 256 470 C201 449 150 408 150 332 V226 Z" fill="#1d3557" stroke="#e9b949" stroke-width="10"/>
+  <path d="M256 384 C219 348 194 327 194 296 C194 272 211 259 228 259 C243 259 252 270 256 281 C260 270 269 259 284 259 C301 259 318 272 318 296 C318 327 293 348 256 384 Z" fill="#ff6b9d"/>
+  <polygon points="194,196 172,108 224,152 256,94 288,152 340,108 318,196" fill="#f2c14e" stroke="#c1912f" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="194" y="196" width="124" height="18" rx="7" fill="#e9b949"/>
+  <circle cx="256" cy="152" r="10" fill="#ff6b9d"/>
+  <circle cx="214" cy="172" r="6.5" fill="#57d7e8"/>
+  <circle cx="298" cy="172" r="6.5" fill="#57d7e8"/>
+</svg>
