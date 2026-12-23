@@ -1487,6 +1487,11 @@ function qsBlob_(size, opacity) { var m = new THREE.Mesh(new THREE.PlaneGeometry
 function qsDetailCanvas_() { var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'); x.fillStyle = '#f4f4f4'; x.fillRect(0, 0, 256, 256); var i; for (i = 0; i < 2400; i++) { x.fillStyle = i % 3 ? 'rgba(0,0,0,0.085)' : 'rgba(255,255,255,0.09)'; var sz = 1 + (i % 3); x.fillRect((i * 67) % 256, (i * 97) % 256, sz, sz); } for (i = 0; i < 22; i++) { x.fillStyle = 'rgba(0,0,0,0.05)'; x.beginPath(); x.ellipse((i * 53) % 256, (i * 89) % 256, 14 + (i % 4) * 7, 9 + (i % 3) * 5, i, 0, 6.29); x.fill(); } return cv; }
 /* V98: soft water streaks, scrolled by the world tick. */
 function qsWaterCanvas_() { var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'); x.fillStyle = '#eef7fa'; x.fillRect(0, 0, 256, 256); var i; for (i = 0; i < 46; i++) { x.strokeStyle = 'rgba(120,175,215,' + (0.16 + (i % 4) * 0.06) + ')'; x.lineWidth = 2 + (i % 3); x.beginPath(); var y0 = (i * 29) % 256; x.moveTo((i * 41) % 256, y0); x.bezierCurveTo((i * 41 + 40) % 256, y0 - 5, (i * 41 + 80) % 256, y0 + 5, (i * 41 + 128) % 256, y0); x.stroke(); } for (i = 0; i < 500; i++) { x.fillStyle = 'rgba(120,170,205,0.05)'; x.fillRect((i * 71) % 256, (i * 37) % 256, 2, 2); } return cv; }
+function qsCausticsCanvas_() { var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'); x.fillStyle = '#000000'; x.fillRect(0, 0, 256, 256); var i; for (i = 0; i < 130; i++) { var cx = (i * 97) % 256, cy = (i * 57) % 256, r = 8 + (i % 5) * 5; x.strokeStyle = 'rgba(255,255,255,' + (0.05 + (i % 4) * 0.03) + ')'; x.lineWidth = 1 + (i % 2); x.beginPath(); x.ellipse(cx, cy, r, r * 0.62, (i % 7) * 0.45, 0, 6.29); x.stroke(); } for (i = 0; i < 46; i++) { x.strokeStyle = 'rgba(255,255,255,0.05)'; x.lineWidth = 1; x.beginPath(); var y0 = (i * 29) % 256; x.moveTo((i * 41) % 256, y0); x.bezierCurveTo((i * 41 + 40) % 256, y0 - 6, (i * 41 + 80) % 256, y0 + 6, (i * 41 + 128) % 256, y0); x.stroke(); } return cv; }
+/* A soft fresnel rim shell: a slightly larger back faced copy of a shape
+   that only glows at its silhouette, so castles and beasts stop looking
+   pasted flat against the sky. Additive, depth write off, one draw each. */
+function w3RimShell_(geo, hex, op) { var m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color(hex) }, uOp: { value: op } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: 'uniform vec3 uColor; uniform float uOp; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); gl_FragColor = vec4(uColor, f * uOp); }', side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.scale.setScalar(1.07); return m; }
 /* V98: adaptive quality. Watches the real frame rate and quietly sheds
    pixel ratio, shadows and particles on phones that struggle, and gives
    them back when the frames recover. Nobody picks a mode. */
@@ -1520,6 +1525,7 @@ function w3TextSprite_(lines, scale, color, opacity) {
 function w3Castle_(roofColor, gold) {
   var g = new THREE.Group();
   g.add(qsBlob_(3.4, 0.9));
+  var rim = w3RimShell_(new THREE.BoxGeometry(2.02, 2.35, 2.02), 0xffdf9e, 0.5); rim.position.y = 1.18; rim.scale.set(1.05, 1.03, 1.05); g.add(rim);
   var wall = 0xe6d3ac, wall2 = 0xeee0bd;
   var base = w3mesh_(new THREE.BoxGeometry(1.9, 0.7, 1.9), wall); base.position.y = 0.35; g.add(base);
   var keep = w3mesh_(new THREE.BoxGeometry(0.95, 1.5, 0.95), wall2); keep.position.y = 1.45; g.add(keep);
@@ -1533,6 +1539,7 @@ function w3Castle_(roofColor, gold) {
 function w3Beast_(tint) {
   var g = new THREE.Group();
   var body = w3mesh_(new THREE.SphereGeometry(0.42, 8, 6), tint); body.scale.set(1, 0.82, 1.25); body.position.y = 0.45; g.add(body);
+  var brim = w3RimShell_(new THREE.SphereGeometry(0.47, 10, 8), 0xcfe4ff, 0.55); brim.scale.set(1.08, 0.9, 1.36); brim.position.y = 0.45; g.add(brim);
   var head = w3mesh_(new THREE.SphereGeometry(0.27, 8, 6), tint); head.position.set(0, 0.62, 0.48); g.add(head);
   [-1, 1].forEach(function (sd) {
     var horn = w3mesh_(new THREE.ConeGeometry(0.07, 0.3, 5), 0xd8d2c4); horn.position.set(0.17 * sd, 0.88, 0.42); horn.rotation.z = -0.35 * sd; g.add(horn);
@@ -1705,17 +1712,20 @@ function world3dBuild_() {
   terrGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrGeo.computeVertexNormals();
   var detailTex = new THREE.CanvasTexture(qsDetailCanvas_()); detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping; detailTex.repeat.set(24, 24); detailTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  var terrain = new THREE.Mesh(terrGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, map: detailTex }));
+  var terrain = new THREE.Mesh(terrGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, map: detailTex, bumpMap: detailTex, bumpScale: 0.35 }));
   terrain.scale.set(W3_PITCH_, 1, W3_PITCH_);
   terrain.receiveShadow = true; terrain.castShadow = true;
   root.add(terrain);
   var waterTex = new THREE.CanvasTexture(qsWaterCanvas_()); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(6, 6); waterTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   var waterTex2 = new THREE.CanvasTexture(qsWaterCanvas_()); waterTex2.wrapS = waterTex2.wrapT = THREE.RepeatWrapping; waterTex2.repeat.set(5, 5);
-  var water = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ color: 0x40a0c6, transparent: true, opacity: 0.85, map: waterTex }));
-  water.rotation.x = -Math.PI / 2; water.position.y = 0.3; root.add(water);
-  var water2 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ color: 0x7fc4dd, transparent: true, opacity: 0.3, map: waterTex2 }));
+  var water = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhongMaterial({ color: 0x40a0c6, transparent: true, opacity: 0.85, map: waterTex, shininess: 110, specular: 0x9fc8e0 }));
+  water.rotation.x = -Math.PI / 2; water.position.y = 0.3; water.renderOrder = 1; root.add(water);
+  var water2 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhongMaterial({ color: 0x7fc4dd, transparent: true, opacity: 0.3, map: waterTex2, shininess: 60, specular: 0x9fc8e0 }));
   water.scale.set(W3_PITCH_, 1, W3_PITCH_); water2.scale.set(W3_PITCH_, 1, W3_PITCH_);
-  water2.rotation.x = -Math.PI / 2; water2.position.y = 0.36; root.add(water2);
+  water2.rotation.x = -Math.PI / 2; water2.position.y = 0.36; water2.renderOrder = 2; root.add(water2);
+  var caustTex = new THREE.CanvasTexture(qsCausticsCanvas_()); caustTex.wrapS = caustTex.wrapT = THREE.RepeatWrapping; caustTex.repeat.set(7, 7);
+  var caustics = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: caustTex, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+  caustics.scale.set(W3_PITCH_, 1, W3_PITCH_); caustics.rotation.x = -Math.PI / 2; caustics.position.y = 0.44; caustics.renderOrder = 3; root.add(caustics);
   /* Trees and rocks, instanced, from the same hashes the 2D map uses. */
   var treePts = [], rockPts = [];
   for (var ty = 1; ty <= 60; ty++) for (var tx2 = 1; tx2 <= 60; tx2++) {
@@ -1767,7 +1777,7 @@ function world3dBuild_() {
   var selRing = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.68, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
   selRing.rotation.x = -Math.PI / 2; selRing.visible = false; root.add(selRing);
   var dyn = new THREE.Group(); root.add(dyn);
-  W3 = { scene: scene, camera: camera, renderer: renderer, root: root, dyn: dyn, terrain: terrain, water: water, water2: water2, waterTex: waterTex, waterTex2: waterTex2, clouds: clouds, schools: schools, boats: boats, selRing: selRing, nodes: [], monsters: [], marchers: [], animals: [] };
+  W3 = { scene: scene, camera: camera, renderer: renderer, root: root, dyn: dyn, terrain: terrain, water: water, water2: water2, waterTex: waterTex, waterTex2: waterTex2, caustics: caustics, caustTex: caustTex, clouds: clouds, schools: schools, boats: boats, selRing: selRing, nodes: [], monsters: [], marchers: [], animals: [] };
   world3dBuilt = true;
   world3dBindInput_();
   world3dResize_();
@@ -1988,6 +1998,7 @@ function world3dTick_() {
   W3.water2.material.opacity = 0.22 + Math.sin(t * 1.3) * 0.08;
   if (W3.waterTex) { W3.waterTex.offset.x = (t * 0.008) % 1; W3.waterTex.offset.y = (t * 0.005) % 1; }
   if (W3.waterTex2) { W3.waterTex2.offset.x = (-t * 0.006) % 1; W3.waterTex2.offset.y = (t * 0.009) % 1; }
+  if (W3.caustTex) { W3.caustTex.offset.x = (t * 0.011) % 1; W3.caustTex.offset.y = (t * 0.007) % 1; if (W3.caustics) { W3.caustics.position.y = W3.water.position.y + 0.14; W3.caustics.material.opacity = 0.26 + Math.sin(t * 0.9) * 0.07; } }
   var wdt = W3._lastT == null ? 0 : t - W3._lastT; W3._lastT = t; qsQualTick_(wdt);
   var i;
   for (i = 0; i < W3.nodes.length; i++) { var nd = W3.nodes[i]; nd.m.position.y = nd.y + Math.sin(t * 1.6 + nd.ph) * 0.14; nd.m.rotation.y = t * 1.2 + nd.ph; }
@@ -4780,7 +4791,7 @@ function townMakeTextures_() {
     for (var i = 0; i < w; i += 4) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
     x.fillStyle = 'rgba(255,255,255,0.10)'; x.fillRect(0, 0, w, 10);
   }, 64, 64, 2, 2); }
-function townTexMat(key, tint) { townMakeTextures_(); return new THREE.MeshLambertMaterial({ map: townTex[key], color: tint }); }
+function townTexMat(key, tint) { townMakeTextures_(); return new THREE.MeshLambertMaterial({ map: townTex[key], color: tint, bumpMap: townTex[key], bumpScale: 0.06 }); }
 function townGable(w, h, d, mat) {
   var g = new THREE.Group();
   var slopeLen = Math.sqrt((w / 2) * (w / 2) + h * h);
@@ -5646,7 +5657,7 @@ function town3dBuild(box) {
   town3dGroup = new THREE.Group();
   town3dGroup.scale.set(1.12, 1.12, 1.12);
   town3dScene.add(town3dGroup);
-  var ground = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), new THREE.MeshLambertMaterial({ map: townGroundTexture_() }));
+  var groundTex = townGroundTexture_(); var ground = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), new THREE.MeshLambertMaterial({ map: groundTex, bumpMap: groundTex, bumpScale: 0.25 }));
   ground.material.map.anisotropy = town3dRenderer.capabilities.getMaxAnisotropy();
   ground.rotation.x = -Math.PI / 2;
   town3dGroup.add(ground);
