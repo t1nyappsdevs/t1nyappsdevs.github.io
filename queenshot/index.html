@@ -1491,7 +1491,6 @@ function qsCausticsCanvas_() { var cv = document.createElement('canvas'); cv.wid
 /* A soft fresnel rim shell: a slightly larger back faced copy of a shape
    that only glows at its silhouette, so castles and beasts stop looking
    pasted flat against the sky. Additive, depth write off, one draw each. */
-function w3Hull_(geo, hex, op) { var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: op, side: THREE.BackSide, depthWrite: false })); m.scale.setScalar(1.06); return m; }
 function w3RimShell_(geo, hex, op) { var m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color(hex) }, uOp: { value: op } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: 'uniform vec3 uColor; uniform float uOp; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0); gl_FragColor = vec4(uColor, f * uOp); }', side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.scale.setScalar(1.08); return m; }
 /* V98: adaptive quality. Watches the real frame rate and quietly sheds
    pixel ratio, shadows and particles on phones that struggle, and gives
@@ -1526,11 +1525,9 @@ function w3TextSprite_(lines, scale, color, opacity) {
 function w3Castle_(roofColor, gold) {
   var g = new THREE.Group();
   g.add(qsBlob_(3.4, 0.9));
-  var rimB = w3Hull_(new THREE.BoxGeometry(1.9, 0.7, 1.9), 0xffe9b8, 0.4); rimB.position.y = 0.35; g.add(rimB);
   var wall = 0xe6d3ac, wall2 = 0xeee0bd;
   var base = w3mesh_(new THREE.BoxGeometry(1.9, 0.7, 1.9), wall); base.position.y = 0.35; g.add(base);
   var keep = w3mesh_(new THREE.BoxGeometry(0.95, 1.5, 0.95), wall2); keep.position.y = 1.45; g.add(keep);
-  var rimK = w3Hull_(new THREE.BoxGeometry(0.95, 1.5, 0.95), 0xffe9b8, 0.4); rimK.position.y = 1.45; g.add(rimK);
   var kroof = w3mesh_(new THREE.ConeGeometry(0.88, 0.75, 4), roofColor); kroof.rotation.y = Math.PI / 4; kroof.position.y = 2.55; g.add(kroof);
   [[-0.82, -0.82], [0.82, -0.82], [-0.82, 0.82], [0.82, 0.82]].forEach(function (c) {
     var tw = w3mesh_(new THREE.CylinderGeometry(0.21, 0.26, 1.25, 7), wall2); tw.position.set(c[0], 0.95, c[1]); g.add(tw);
