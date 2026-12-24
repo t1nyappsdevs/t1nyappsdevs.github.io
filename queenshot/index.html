@@ -1483,6 +1483,7 @@ var w3yaw = 0.65, w3pitch = 0.74, w3dist = 40, w3tx = 0, w3tz = 0, w3PanMode = f
 /* V98: soft blob shadow texture, shared by the world and the town. */
 function qsBlobTex_() { if (qsBlobTex_.t) return qsBlobTex_.t; var cv = document.createElement('canvas'); cv.width = cv.height = 128; var x = cv.getContext('2d'); var g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(0.7, 'rgba(0,0,0,0.20)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); qsBlobTex_.t = new THREE.CanvasTexture(cv); return qsBlobTex_.t; }
 function qsBlob_(size, opacity) { var m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: qsBlobTex_(), transparent: true, opacity: opacity == null ? 0.85 : opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.06; return m; }
+function qsMistTex_() { if (qsMistTex_.t) return qsMistTex_.t; var cv = document.createElement('canvas'); cv.width = cv.height = 128; var x = cv.getContext('2d'); var g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(0.6, 'rgba(255,255,255,0.38)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); qsMistTex_.t = new THREE.CanvasTexture(cv); return qsMistTex_.t; }
 /* V98: procedural detail noise (multiplies over the world vertex colors). */
 function qsDetailCanvas_() { var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'); x.fillStyle = '#f4f4f4'; x.fillRect(0, 0, 256, 256); var i; for (i = 0; i < 2400; i++) { x.fillStyle = i % 3 ? 'rgba(0,0,0,0.17)' : 'rgba(255,255,255,0.16)'; var sz = 1 + (i % 3); x.fillRect((i * 67) % 256, (i * 97) % 256, sz, sz); } for (i = 0; i < 22; i++) { x.fillStyle = 'rgba(0,0,0,0.1)'; x.beginPath(); x.ellipse((i * 53) % 256, (i * 89) % 256, 14 + (i % 4) * 7, 9 + (i % 3) * 5, i, 0, 6.29); x.fill(); } return cv; }
 /* V98: soft water streaks, scrolled by the world tick. */
@@ -1502,7 +1503,7 @@ function qsQualTick_(dt) { var Q = QS_QUAL; if (!dt || dt > 0.25 || dt <= 0) ret
 function w3mat_(c) { return new THREE.MeshLambertMaterial({ color: c, flatShading: true }); }
 function w3mesh_(geo, c) { var m = new THREE.Mesh(geo, w3mat_(c)); m.castShadow = true; m.receiveShadow = true; return m; }
 function w3HeightE_(e) { if (e < 0.36) return -0.6 + (e / 0.36) * 0.5; return 0.18 + Math.pow((e - 0.36) / 0.64, 1.7) * 7; }
-function w3HAt_(nx, nz) { return w3HeightE_(worldNoise_(nx, nz)[0]); }
+function w3HAt_(nx, nz) { var h = w3HeightE_(worldNoise_(nx, nz)[0]); if (h > 0.55) { var cr = worldNoise_(nx * 2.7 + 40.3, nz * 2.7 + 40.3)[0]; h += (cr - 0.5) * 1.0 * Math.min(1, (h - 0.55) / 2.2); } return h; }
 function w3TileH_(x, y) { return w3HAt_(x, y); }
 var W3_PITCH_ = 1.4;
 function w3WX_(x) { return (x - 30.5) * W3_PITCH_; }
@@ -1690,11 +1691,12 @@ function world3dBuild_() {
   var pos = terrGeo.attributes.position;
   var colors = new Float32Array(pos.count * 3);
   var tmpC = new THREE.Color();
+  var rockC = new THREE.Color(W3_TERRAIN.mountain), mossC = new THREE.Color(0x2c5e2e);
   for (var vi = 0; vi < pos.count; vi++) {
     var vx = pos.getX(vi), vz = pos.getZ(vi);
     var nx = vx + 30.5, nz = vz + 30.5;
     var em = worldNoise_(nx, nz);
-    var hh = w3HeightE_(em[0]);
+    var hh = w3HAt_(nx, nz);
     pos.setY(vi, hh);
     var tt = worldTerrain(nx, nz);
     var hex;
@@ -1704,6 +1706,7 @@ function world3dBuild_() {
     else if (hh < 0.62) hex = W3_TERRAIN.beach;
     else hex = W3_TERRAIN[tt];
     tmpC.setHex(hex);
+    if (tt !== 'water' && em[0] <= 0.88) { var slp = Math.abs(w3HAt_(nx + 0.7, nz) - w3HAt_(nx - 0.7, nz)) + Math.abs(w3HAt_(nx, nz + 0.7) - w3HAt_(nx, nz - 0.7)); var rockF = Math.max(0, Math.min(0.72, (slp - 1.15) / 2.4)); if (rockF > 0) tmpC.lerp(rockC, rockF); else if (em[1] > 0.56 && hh < 2.4) tmpC.lerp(mossC, Math.min(0.45, (em[1] - 0.56) * 1.6)); }
     var jit = 0.95 + worldHash(Math.round(nx * 2), Math.round(nz * 2), 41) * 0.1;
     colors[vi * 3] = tmpC.r * jit; colors[vi * 3 + 1] = tmpC.g * jit; colors[vi * 3 + 2] = tmpC.b * jit;
   }
@@ -1725,12 +1728,18 @@ function world3dBuild_() {
   var caustTex = new THREE.CanvasTexture(qsCausticsCanvas_()); caustTex.wrapS = caustTex.wrapT = THREE.RepeatWrapping; caustTex.repeat.set(5, 5);
   var caustics = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: caustTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
   caustics.scale.set(W3_PITCH_, 1, W3_PITCH_); caustics.rotation.x = -Math.PI / 2; caustics.position.y = 0.44; caustics.renderOrder = 3; root.add(caustics);
+  var foamCv = document.createElement('canvas'); foamCv.width = foamCv.height = 512; var fxg = foamCv.getContext('2d');
+  for (var fy2 = 1; fy2 <= 60; fy2++) for (var fx3 = 1; fx3 <= 60; fx3++) { var fe = worldNoise_(fx3, fy2)[0]; var fb = 1 - Math.abs(fe - 0.418) / 0.034; if (fb <= 0 || worldHash(fx3, fy2, 97) < 0.22) continue; var fpx = (fx3 - 0.5) / 60 * 512, fpy = (fy2 - 0.5) / 60 * 512, fr2 = 4 + worldHash(fx3, fy2, 98) * 5; var fg2 = fxg.createRadialGradient(fpx, fpy, 0, fpx, fpy, fr2); fg2.addColorStop(0, 'rgba(255,255,255,' + (0.5 * fb).toFixed(3) + ')'); fg2.addColorStop(1, 'rgba(255,255,255,0)'); fxg.fillStyle = fg2; fxg.beginPath(); fxg.arc(fpx, fpy, fr2, 0, 6.29); fxg.fill(); }
+  var foamTex = new THREE.CanvasTexture(foamCv);
+  var foam = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0.45, depthWrite: false }));
+  foam.scale.set(W3_PITCH_, 1, W3_PITCH_); foam.rotation.x = -Math.PI / 2; foam.position.y = 0.47; foam.renderOrder = 4; root.add(foam);
   /* Trees and rocks, instanced, from the same hashes the 2D map uses. */
-  var treePts = [], rockPts = [];
+  var treePts = [], rockPts = [], broadPts = [], tuftPts = [];
   for (var ty = 1; ty <= 60; ty++) for (var tx2 = 1; tx2 <= 60; tx2++) {
     var tt2 = worldTerrain(tx2, ty), dh = worldHash(tx2, ty, 31);
-    if (tt2 === 'forest') { var nT = dh < 0.3 ? 1 : (dh < 0.75 ? 2 : 3); for (var ti = 0; ti < nT; ti++) treePts.push([tx2 - 1 + 0.2 + worldHash(tx2, ty, 51 + ti) * 0.6, ty - 1 + 0.2 + worldHash(tx2, ty, 61 + ti) * 0.6, 0.8 + worldHash(tx2, ty, 71 + ti) * 0.5]); }
+    if (tt2 === 'forest') { var nT = dh < 0.3 ? 1 : (dh < 0.75 ? 2 : 3); for (var ti = 0; ti < nT; ti++) { var tpt = [tx2 - 1 + 0.2 + worldHash(tx2, ty, 51 + ti) * 0.6, ty - 1 + 0.2 + worldHash(tx2, ty, 61 + ti) * 0.6, 0.8 + worldHash(tx2, ty, 71 + ti) * 0.5]; if (worldHash(tx2, ty, 91 + ti) < 0.38) broadPts.push(tpt); else treePts.push(tpt); } if (dh >= 0.3 && dh < 0.45) tuftPts.push([tx2 - 1 + 0.25 + worldHash(tx2, ty, 83) * 0.5, ty - 1 + 0.25 + worldHash(tx2, ty, 84) * 0.5, 0.8 + worldHash(tx2, ty, 85) * 0.5]); }
     else if (tt2 === 'grass' && dh < 0.03) treePts.push([tx2 - 0.5, ty - 0.5, 0.9]);
+    else if (tt2 === 'grass' && dh < 0.55) { tuftPts.push([tx2 - 1 + 0.2 + worldHash(tx2, ty, 81) * 0.6, ty - 1 + 0.2 + worldHash(tx2, ty, 82) * 0.6, 0.8 + worldHash(tx2, ty, 85) * 0.5]); if (dh < 0.3) tuftPts.push([tx2 - 1 + 0.25 + worldHash(tx2, ty, 86) * 0.5, ty - 1 + 0.25 + worldHash(tx2, ty, 87) * 0.5, 0.7 + worldHash(tx2, ty, 88) * 0.5]); }
     else if (tt2 === 'mountain' && dh < 0.4) rockPts.push([tx2 - 1 + 0.25 + dh, ty - 1 + 0.25 + worldHash(tx2, ty, 33) * 0.5, 0.6 + dh]);
   }
   var dummy = new THREE.Object3D();
@@ -1738,7 +1747,7 @@ function world3dBuild_() {
   var trunkI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 6), w3mat_(0x8a5f43), Math.max(1, treePts.length));
   for (var tix = 0; tix < treePts.length; tix++) {
     var tp = treePts[tix], tNx = tp[0] + 0.5, tNz = tp[1] + 0.5, tY = w3HAt_(tNx, tNz);
-    dummy.position.set((tp[0] - 29.5) * W3_PITCH_, tY + 0.15 * tp[2], (tp[1] - 29.5) * W3_PITCH_); dummy.scale.setScalar(tp[2]); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); trunkI.setMatrixAt(tix, dummy.matrix);
+    dummy.position.set((tp[0] - 29.5) * W3_PITCH_, tY + 0.15 * tp[2], (tp[1] - 29.5) * W3_PITCH_); dummy.scale.setScalar(tp[2]); dummy.rotation.set((worldHash(tp[0] * 7, tp[1] * 7, 93) - 0.5) * 0.09, worldHash(tp[0] * 7, tp[1] * 7, 94) * 6.28, (worldHash(tp[0] * 7, tp[1] * 7, 95) - 0.5) * 0.09); dummy.updateMatrix(); trunkI.setMatrixAt(tix, dummy.matrix);
     dummy.position.y = tY + (0.3 + 0.42) * tp[2]; dummy.updateMatrix(); canopy.setMatrixAt(tix, dummy.matrix); }
   canopy.count = treePts.length; trunkI.count = treePts.length;
   canopy.castShadow = true; trunkI.castShadow = true;
@@ -1747,6 +1756,20 @@ function world3dBuild_() {
   for (var rix = 0; rix < rockPts.length; rix++) { var rp = rockPts[rix]; dummy.position.set((rp[0] - 29.5) * W3_PITCH_, w3HAt_(rp[0] + 0.5, rp[1] + 0.5) + 0.1, (rp[1] - 29.5) * W3_PITCH_); dummy.scale.setScalar(rp[2]); dummy.rotation.set(rix, rix * 2, 0); dummy.updateMatrix(); rockI.setMatrixAt(rix, dummy.matrix); }
   rockI.count = rockPts.length; rockI.castShadow = true;
   root.add(rockI);
+  if (canopy.setColorAt) { var ccT = new THREE.Color(); for (var cix = 0; cix < treePts.length; cix++) { var cp2 = treePts[cix]; ccT.setHSL(0.30 + worldHash(cp2[0] * 3, cp2[1] * 3, 96) * 0.05, 0.52, 0.24 + worldHash(cp2[0] * 3, cp2[1] * 3, 97) * 0.13); canopy.setColorAt(cix, ccT); } }
+  var broadI = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.44, 0), w3mat_(0x3f9142), Math.max(1, broadPts.length));
+  var broadTrunkI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 6), w3mat_(0x8a5f43), Math.max(1, broadPts.length));
+  for (var bix = 0; bix < broadPts.length; bix++) { var bp2 = broadPts[bix], bY = w3HAt_(bp2[0] + 0.5, bp2[1] + 0.5);
+    dummy.position.set((bp2[0] - 29.5) * W3_PITCH_, bY + 0.15 * bp2[2], (bp2[1] - 29.5) * W3_PITCH_); dummy.scale.setScalar(bp2[2]); dummy.rotation.set(0, worldHash(bp2[0] * 5, bp2[1] * 5, 99) * 6.28, 0); dummy.updateMatrix(); broadTrunkI.setMatrixAt(bix, dummy.matrix);
+    dummy.position.y = bY + 0.72 * bp2[2]; dummy.updateMatrix(); broadI.setMatrixAt(bix, dummy.matrix);
+    if (broadI.setColorAt) { var bcT = new THREE.Color(); bcT.setHSL(0.26 + worldHash(bp2[0] * 3, bp2[1] * 3, 98) * 0.06, 0.5, 0.3 + worldHash(bp2[0] * 3, bp2[1] * 3, 100) * 0.12); broadI.setColorAt(bix, bcT); } }
+  broadI.count = broadPts.length; broadTrunkI.count = broadPts.length; broadI.castShadow = true;
+  root.add(broadI); root.add(broadTrunkI);
+  var tuftI = new THREE.InstancedMesh(new THREE.ConeGeometry(0.09, 0.34, 5), w3mat_(0x69a84f), Math.max(1, tuftPts.length));
+  for (var uix = 0; uix < tuftPts.length; uix++) { var up2 = tuftPts[uix]; dummy.position.set((up2[0] - 29.5) * W3_PITCH_, w3HAt_(up2[0] + 0.5, up2[1] + 0.5) + 0.14 * up2[2], (up2[1] - 29.5) * W3_PITCH_); dummy.scale.setScalar(up2[2]); dummy.rotation.set((worldHash(up2[0] * 9, up2[1] * 9, 101) - 0.5) * 0.3, 0, (worldHash(up2[0] * 9, up2[1] * 9, 102) - 0.5) * 0.3); dummy.updateMatrix(); tuftI.setMatrixAt(uix, dummy.matrix);
+    if (tuftI.setColorAt) { var ucT = new THREE.Color(); ucT.setHSL(0.24 + worldHash(up2[0] * 3, up2[1] * 3, 103) * 0.05, 0.5, 0.3 + worldHash(up2[0] * 3, up2[1] * 3, 104) * 0.14); tuftI.setColorAt(uix, ucT); } }
+  tuftI.count = tuftPts.length;
+  root.add(tuftI);
   /* Clouds. */
   var clouds = [];
   for (var ci = 0; ci < 5; ci++) {
@@ -1772,11 +1795,19 @@ function world3dBuild_() {
   });
   var boats = [];
   pickSpreadW3_(deepTiles, 2, 16).forEach(function (bp, bi2) { var bm3 = w3Boat_(bi2 === 0); root.add(bm3); boats.push({ m: bm3, cx: w3WX_(bp[0]), cz: w3WZ_(bp[1]), r: 2.6 + bi2, sp: 0.06 + bi2 * 0.02, ph: bi2 * 2.4 }); });
+  var mists = [];
+  pickSpreadW3_(deepTiles, 4, 11).forEach(function (mp2, mi2) { var sm2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: qsMistTex_(), transparent: true, opacity: 0.12, depthWrite: false })); sm2.scale.set(13 + mi2 * 2, 4.5 + (mi2 % 2), 1); sm2.position.set(w3WX_(mp2[0]), 1.1, w3WZ_(mp2[1])); root.add(sm2); mists.push({ sp: sm2, x: sm2.position.x, ph: mi2 * 1.7, op: 0.10 + (mi2 % 3) * 0.02 }); });
+  [[51, 39], [45, 10]].forEach(function (mp3, mi3) { var sm3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: qsMistTex_(), transparent: true, opacity: 0.11, depthWrite: false })); sm3.scale.set(12 + mi3 * 3, 4 + mi3, 1); sm3.position.set(w3WX_(mp3[0]), Math.max(1.0, w3TileH_(mp3[0], mp3[1]) + 1.1), w3WZ_(mp3[1])); root.add(sm3); mists.push({ sp: sm3, x: sm3.position.x, ph: 3 + mi3 * 2.1, op: 0.11 }); });
+  var polGeo = new THREE.BufferGeometry(); var polPos = new Float32Array(130 * 3); var polSeeds = [];
+  for (var pi3 = 0; pi3 < 130; pi3++) { var px3 = 2 + worldHash(pi3, 7, 111) * 56, pz3 = 2 + worldHash(pi3, 13, 112) * 56; var sd3 = { x: w3WX_(px3), y: w3HAt_(px3, pz3) + 0.6 + worldHash(pi3, 3, 113) * 1.7, z: w3WZ_(pz3), ph: worldHash(pi3, 5, 114) * 6.28, sp: 0.7 + worldHash(pi3, 9, 115) * 0.7 }; polSeeds.push(sd3); polPos[pi3 * 3] = sd3.x; polPos[pi3 * 3 + 1] = sd3.y; polPos[pi3 * 3 + 2] = sd3.z; }
+  polGeo.setAttribute('position', new THREE.BufferAttribute(polPos, 3));
+  var pollen = new THREE.Points(polGeo, new THREE.PointsMaterial({ color: 0xfff3b0, size: 0.16, transparent: true, opacity: 0.75, depthWrite: false }));
+  pollen.userData.seeds = polSeeds; root.add(pollen);
   /* Selection ring. */
   var selRing = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.68, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
   selRing.rotation.x = -Math.PI / 2; selRing.visible = false; root.add(selRing);
   var dyn = new THREE.Group(); root.add(dyn);
-  W3 = { scene: scene, camera: camera, renderer: renderer, root: root, dyn: dyn, terrain: terrain, water: water, water2: water2, waterTex: waterTex, waterTex2: waterTex2, caustics: caustics, caustTex: caustTex, clouds: clouds, schools: schools, boats: boats, selRing: selRing, nodes: [], monsters: [], marchers: [], animals: [] };
+  W3 = { scene: scene, camera: camera, renderer: renderer, root: root, dyn: dyn, terrain: terrain, water: water, water2: water2, waterTex: waterTex, waterTex2: waterTex2, caustics: caustics, caustTex: caustTex, foam: foam, mists: mists, pollen: pollen, clouds: clouds, schools: schools, boats: boats, selRing: selRing, nodes: [], monsters: [], marchers: [], animals: [] };
   world3dBuilt = true;
   world3dBindInput_();
   world3dResize_();
@@ -1998,6 +2029,9 @@ function world3dTick_() {
   if (W3.waterTex) { W3.waterTex.offset.x = (t * 0.008) % 1; W3.waterTex.offset.y = (t * 0.005) % 1; }
   if (W3.waterTex2) { W3.waterTex2.offset.x = (-t * 0.006) % 1; W3.waterTex2.offset.y = (t * 0.009) % 1; }
   if (W3.caustTex) { W3.caustTex.offset.x = (t * 0.05) % 1; W3.caustTex.offset.y = (t * 0.035) % 1; if (W3.caustics) { W3.caustics.position.y = W3.water.position.y + 0.14; W3.caustics.material.opacity = 0.5 + Math.sin(t * 0.9) * 0.16; } }
+  if (W3.foam) { W3.foam.position.y = W3.water.position.y + 0.17; W3.foam.material.opacity = 0.4 + Math.sin(t * 0.8) * 0.1; }
+  if (W3.mists) { for (var mi9 = 0; mi9 < W3.mists.length; mi9++) { var mm9 = W3.mists[mi9]; mm9.sp.position.x = mm9.x + Math.sin(t * 0.045 + mm9.ph) * 2.4; mm9.sp.material.opacity = mm9.op * (0.72 + 0.28 * Math.sin(t * 0.21 + mm9.ph)); } }
+  if (W3.pollen) { var ppA = W3.pollen.geometry.attributes.position, ppS = W3.pollen.userData.seeds; for (var pi9 = 0; pi9 < ppS.length; pi9++) { var sd9 = ppS[pi9]; ppA.setXYZ(pi9, sd9.x + Math.sin(t * 0.24 * sd9.sp + sd9.ph) * 0.9, sd9.y + Math.sin(t * 0.4 * sd9.sp + sd9.ph * 2) * 0.3, sd9.z + Math.cos(t * 0.19 * sd9.sp + sd9.ph) * 0.9); } ppA.needsUpdate = true; }
   var wdt = W3._lastT == null ? 0 : t - W3._lastT; W3._lastT = t; qsQualTick_(wdt);
   var i;
   for (i = 0; i < W3.nodes.length; i++) { var nd = W3.nodes[i]; nd.m.position.y = nd.y + Math.sin(t * 1.6 + nd.ph) * 0.14; nd.m.rotation.y = t * 1.2 + nd.ph; }
@@ -4931,6 +4965,8 @@ function townDecorate(id, g, L, tier) {
     g.add(blades);
     townSpin.push(blades);
     g.add(townBox(0.55, 0.7, 0.55, 0x7a5230, -L.w * 0.62, 0.35, d * 0.3));
+    g.add(townBox(0.44, 1.1, 0.44, 0x9aa3ad, L.w * 0.28, L.h + 0.3, 0.25));
+    townSmoke(L.w * 0.28, L.h + 0.95, 0.25, g);
   }
   if (id === 'sawmill') {
     for (var lg = 0; lg < 3; lg++) {
@@ -4940,6 +4976,8 @@ function townDecorate(id, g, L, tier) {
       g.add(log);
     }
     g.add(townBox(1.1, 0.5, 0.7, 0x6e4517, L.w * 0.6, 0.25, 0.3));
+    g.add(townBox(0.44, 1.1, 0.44, 0x9aa3ad, -L.w * 0.28, L.h + 0.3, 0.25));
+    townSmoke(-L.w * 0.28, L.h + 0.95, 0.25, g);
   }
   if (id === 'quarry') {
     var rock1 = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.9, 6), townMat(0x7d858e));
@@ -5672,6 +5710,17 @@ function town3dBuild(box) {
     tuft.rotation.z = (Math.random() - 0.5) * 0.2;
     town3dGroup.add(tuft);
     townGrass.push({ m: tuft, ph: Math.random() * 6.28 }); }
+  if (typeof THREE.InstancedMesh === 'function') {
+    var flwMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 6, 5), new THREE.MeshLambertMaterial({ color: 0xffffff }), 90);
+    var flwDummy = new THREE.Object3D(); var flwCols = [0xff8fb3, 0xffffff, 0xffd76a, 0xc39bff, 0xff9d5c]; var flwN = 0;
+    for (var fi3 = 0; fi3 < 90; fi3++) { var fa3 = Math.random() * 6.283, fr3 = 3.2 + Math.random() * 17; var fx4 = Math.cos(fa3) * fr3, fz4 = Math.sin(fa3) * fr3;
+      if (Math.abs(fx4) < 1.9 || Math.abs(Math.abs(fx4) - 7.5) < 1.8 || Math.abs(fz4 - 2.5) < 1.8 || Math.abs(fz4 + 9) < 1.8 || Math.abs(fz4 - 13) < 1.7) continue;
+      flwDummy.position.set(fx4, 0.3 + Math.random() * 0.12, fz4); flwDummy.scale.setScalar(0.8 + Math.random() * 0.7); flwDummy.rotation.set(0, 0, 0); flwDummy.updateMatrix();
+      flwMesh.setMatrixAt(flwN, flwDummy.matrix);
+      if (flwMesh.setColorAt) flwMesh.setColorAt(flwN, new THREE.Color(flwCols[fi3 % flwCols.length]));
+      flwN++; }
+    flwMesh.count = flwN;
+    town3dGroup.add(flwMesh); }
   var path = townBox(3.4, 0.06, 22, 0xd9c491, 0, 0.03, 9.75);
   town3dGroup.add(path);
   var path2 = townBox(41, 0.06, 3.2, 0xd9c491, 0, 0.03, 2.5);
