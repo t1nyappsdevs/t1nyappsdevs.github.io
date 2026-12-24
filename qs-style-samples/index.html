@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>QueenShot Style Samples</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #101c30; color: #f2e9d8; font-family: sans-serif; }
+  #bar { padding: 10px 12px 6px; }
+  #bar h1 { font-size: 17px; margin: 0 0 4px; color: #ffd76a; }
+  #bar p { font-size: 13px; margin: 0 0 8px; line-height: 1.45; color: #cfd9e8; }
+  #btns { display: flex; gap: 8px; padding: 0 12px 8px; }
+  #btns button { flex: 1; padding: 11px 4px; font-size: 14px; font-weight: bold; border-radius: 10px; border: 2px solid #3d5a80; background: #1d3050; color: #f2e9d8; }
+  #btns button.on { background: #ffd76a; color: #16233d; border-color: #ffd76a; }
+  #view { width: 100%; height: 62vh; touch-action: none; }
+  #cap { padding: 8px 12px 16px; font-size: 13.5px; line-height: 1.5; color: #e8eef7; }
+  #cap b { color: #ffd76a; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>QueenShot style samples</h1>
+  <p>Same little scene (castle, trees, monster, water) built three ways. Drag to spin. Tap a style to compare.</p>
+</div>
+<div id="btns">
+  <button id="b1" class="on">1 · Current</button>
+  <button id="b2">2 · Smooth</button>
+  <button id="b3">3 · Detailed</button>
+</div>
+<div id="view"></div>
+<div id="cap"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var view = document.getElementById('view');
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.appendChild(renderer.domElement);
+var scene, camera, root, yaw = 0.7, pitch = 0.62, dist = 17, drag = null;
+camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+
+function hash(x, y, s) { var n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); }
+function vnoise(x, y, cell, salt) {
+  var gx = x / cell, gy = y / cell, ix = Math.floor(gx), iy = Math.floor(gy);
+  var fx = gx - ix, fy = gy - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  var a = hash(ix, iy, salt), b = hash(ix + 1, iy, salt), c = hash(ix, iy + 1, salt), d = hash(ix + 1, iy + 1, salt);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+function hAt(x, z) {
+  var d = Math.sqrt(x * x + z * z);
+  var h = vnoise(x + 20, z + 20, 7, 3) * 1.6 + vnoise(x + 20, z + 20, 3, 4) * 0.5;
+  var flat = Math.max(0, Math.min(1, (d - 2.2) / 3));
+  var lake = Math.max(0, Math.min(1, (Math.sqrt(Math.pow(x - 6.5, 2) + Math.pow(z - 5, 2)) - 3.4) / 2));
+  return -0.4 + h * flat * lake + (1 - lake) * -0.5;
+}
+function mat(hex, flat) { return new THREE.MeshLambertMaterial({ color: hex, flatShading: !!flat }); }
+function mesh(geo, m, x, y, z, shadow) { var o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (shadow !== false) { o.castShadow = true; o.receiveShadow = true; } return o; }
+
+function causticsTex() {
+  var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d');
+  x.clearRect(0, 0, 256, 256); x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 2;
+  for (var i = 0; i < 26; i++) { x.beginPath(); x.ellipse((i * 67) % 256, (i * 97) % 256, 12 + (i % 4) * 7, 8 + (i % 3) * 5, i * 0.7, 0, 6.29); x.stroke(); }
+  var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t;
+}
+var caust = causticsTex();
+
+function buildTerrain(style) {
+  var seg = style === 1 ? 24 : (style === 2 ? 48 : 110);
+  var g = new THREE.PlaneGeometry(26, 26, seg, seg); g.rotateX(-Math.PI / 2);
+  var pos = g.attributes.position, colors = new Float32Array(pos.count * 3), c = new THREE.Color();
+  for (var i = 0; i < pos.count; i++) {
+    var x = pos.getX(i), z = pos.getZ(i), h = hAt(x, z); pos.setY(i, h);
+    if (h < -0.15) c.setHex(0xd8c28e); else if (h > 1.15) c.setHex(0x8d8578); else c.setHex(0x5d9c48);
+    if (h >= -0.15 && h <= 1.15 && vnoise(x + 9, z + 9, 5, 8) > 0.62) c.lerp(new THREE.Color(0x2c5e2e), 0.4);
+    var j = 0.95 + hash(Math.round(x * 2), Math.round(z * 2), 5) * 0.1;
+    colors[i * 3] = c.r * j; colors[i * 3 + 1] = c.g * j; colors[i * 3 + 2] = c.b * j;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3)); g.computeVertexNormals();
+  var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: style === 1 }));
+  m.receiveShadow = true; return m;
+}
+function buildWater() {
+  var grp = new THREE.Group();
+  var w = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshPhongMaterial({ color: 0x40a0c6, transparent: true, opacity: 0.85, shininess: 30, specular: 0xd6efff }));
+  w.rotation.x = -Math.PI / 2; w.position.y = -0.12; grp.add(w);
+  var c2 = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ map: caust, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+  c2.rotation.x = -Math.PI / 2; c2.position.y = -0.04; c2.renderOrder = 3; grp.add(c2); grp.userData.caust = c2;
+  return grp;
+}
+function castleCurrent() {
+  var g = new THREE.Group(), wall = mat(0xe6d3ac, true), wall2 = mat(0xeee0bd, true), roof = mat(0x455274, true);
+  g.add(mesh(new THREE.BoxGeometry(3.4, 1.3, 3.4), wall, 0, 0.65, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.7, 2.7, 1.7), wall2, 0, 1.35, 0));
+  g.add(mesh(new THREE.ConeGeometry(1.55, 1.3, 4), roof, 0, 3.35, 0)).children;
+  g.children[g.children.length - 1].rotation.y = Math.PI / 4;
+  [[-1.45, -1.45], [1.45, -1.45], [-1.45, 1.45], [1.45, 1.45]].forEach(function (p) {
+    g.add(mesh(new THREE.CylinderGeometry(0.36, 0.44, 2.1, 7), wall2, p[0], 1.05, p[1]));
+    g.add(mesh(new THREE.ConeGeometry(0.55, 0.95, 7), roof, p[0], 2.55, p[1]));
+  });
+  g.add(mesh(new THREE.BoxGeometry(0.6, 1.0, 0.1), mat(0x6b4a2a, true), 0, 0.5, 1.73));
+  return g;
+}
+function castleSmooth() {
+  var g = new THREE.Group(), wall = mat(0xe6d3ac), wall2 = mat(0xeee0bd), roof = mat(0x455274);
+  g.add(mesh(new THREE.BoxGeometry(3.4, 1.3, 3.4), wall, 0, 0.65, 0));
+  g.add(mesh(new THREE.CylinderGeometry(1.25, 1.35, 2.7, 24), wall2, 0, 1.35, 0));
+  g.add(mesh(new THREE.SphereGeometry(1.32, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), roof, 0, 2.7, 0));
+  [[-1.45, -1.45], [1.45, -1.45], [-1.45, 1.45], [1.45, 1.45]].forEach(function (p) {
+    g.add(mesh(new THREE.CylinderGeometry(0.38, 0.46, 2.1, 20), wall2, p[0], 1.05, p[1]));
+    g.add(mesh(new THREE.SphereGeometry(0.52, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), roof, p[0], 2.1, p[1]));
+    var ball = mesh(new THREE.SphereGeometry(0.1, 10, 8), mat(0xffd76a), p[0], 2.75, p[1]); g.add(ball);
+  });
+  g.add(mesh(new THREE.BoxGeometry(0.6, 1.0, 0.1), mat(0x6b4a2a), 0, 0.5, 1.73));
+  return g;
+}
+function castleDetailed() {
+  var g = new THREE.Group(), wall = mat(0xe6d3ac), wall2 = mat(0xeee0bd), roof = mat(0x455274), gold = mat(0xffd76a), dark = mat(0x33475e);
+  g.add(mesh(new THREE.BoxGeometry(3.6, 1.4, 3.6), wall, 0, 0.7, 0));
+  g.add(mesh(new THREE.BoxGeometry(3.9, 0.28, 3.9), wall2, 0, 1.5, 0));
+  for (var b = 0; b < 8; b++) { var a = b / 8 * Math.PI * 2; g.add(mesh(new THREE.BoxGeometry(0.42, 0.34, 0.42), wall2, Math.sin(a) * 1.78, 1.8, Math.cos(a) * 1.78)); }
+  var prof = [];
+  [[0.001, 0], [0.95, 0], [1.0, 0.25], [0.88, 0.9], [0.8, 1.9], [0.86, 2.15], [0.6, 2.35], [0.3, 2.7], [0.001, 2.95]].forEach(function (p) { prof.push(new THREE.Vector2(p[0], p[1])); });
+  g.add(mesh(new THREE.LatheGeometry(prof, 26), wall2, 0, 1.35, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.16, 12, 10), gold, 0, 4.45, 0));
+  [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]].forEach(function (p) {
+    g.add(mesh(new THREE.CylinderGeometry(0.4, 0.5, 2.3, 18), wall2, p[0], 1.15, p[1]));
+    g.add(mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.22, 18), wall, p[0], 2.4, p[1]));
+    g.add(mesh(new THREE.SphereGeometry(0.55, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), roof, p[0], 2.5, p[1]));
+    g.add(mesh(new THREE.SphereGeometry(0.09, 10, 8), gold, p[0], 3.2, p[1]));
+  });
+  var door = mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.14, 18, 1, false, 0, Math.PI), mat(0x6b4a2a), 0, 1.02, 1.82); door.rotation.x = Math.PI / 2; door.rotation.z = Math.PI / 2; g.add(door);
+  g.add(mesh(new THREE.BoxGeometry(1.04, 1.05, 0.12), mat(0x6b4a2a), 0, 0.52, 1.82));
+  [[-0.62, 2.6], [0.62, 2.6], [0, 3.3]].forEach(function (p) { g.add(mesh(new THREE.BoxGeometry(0.3, 0.42, 0.08), dark, p[0], p[1], 0.94)); });
+  return g;
+}
+function treeCurrent(x, z, s) {
+  var g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.55, 6), mat(0x8a5f43, true), 0, 0.27, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.55, 1.55, 7), mat(0x1f6b3a, true), 0, 1.3, 0));
+  g.position.set(x, hAt(x, z), z); g.scale.setScalar(s); return g;
+}
+function treeSmooth(x, z, s, seed) {
+  var g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.6, 12), mat(0x8a5f43), 0, 0.3, 0));
+  var c1 = mesh(new THREE.SphereGeometry(0.78, 20, 14), mat(0x2e7d3e), 0, 1.25, 0); c1.scale.y = 0.88; g.add(c1);
+  var c2 = mesh(new THREE.SphereGeometry(0.5, 18, 12), mat(0x3f9142), 0.42, 1.6, 0.15); g.add(c2);
+  g.position.set(x, hAt(x, z), z); g.scale.setScalar(s); g.rotation.y = seed * 6.28; return g;
+}
+function jitter(geo, amt, seed) {
+  var p = geo.attributes.position;
+  for (var i = 0; i < p.count; i++) {
+    var x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    var d = 1 + (Math.sin(x * 12.3 + seed) * Math.cos(z * 10.7 + seed * 2) + Math.sin(y * 14.1 + seed * 3)) / 3 * amt;
+    p.setXYZ(i, x * d, y * d, z * d);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+function treeDetailed(x, z, s, seed) {
+  var g = new THREE.Group();
+  var t1 = mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.7, 10), mat(0x8a5f43), 0, 0.35, 0); t1.rotation.z = 0.06; g.add(t1);
+  var t2 = mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.6, 8), mat(0x8a5f43), 0.3, 0.95, 0.05); t2.rotation.z = -0.5; g.add(t2);
+  g.add(mesh(jitter(new THREE.SphereGeometry(0.85, 22, 16), 0.16, seed), mat(0x2e7d3e), 0, 1.5, 0));
+  g.add(mesh(jitter(new THREE.SphereGeometry(0.55, 18, 12), 0.18, seed + 4), mat(0x3f9142), 0.55, 1.95, 0.2));
+  g.add(mesh(jitter(new THREE.SphereGeometry(0.45, 18, 12), 0.18, seed + 8), mat(0x4aa84e), -0.5, 1.8, -0.25));
+  g.position.set(x, hAt(x, z), z); g.scale.setScalar(s); g.rotation.y = seed * 6.28; return g;
+}
+function beast(style, x, z) {
+  var g = new THREE.Group(), grey = mat(0x8b93a1, style === 1), dark = mat(0x5c6470, style === 1);
+  var body = mesh(new THREE.SphereGeometry(0.62, style === 1 ? 10 : 22, style === 1 ? 8 : 16), grey, 0, 0.62, 0); body.scale.set(1.15, 0.9, 1.3); g.add(body);
+  g.add(mesh(new THREE.SphereGeometry(0.34, style === 1 ? 9 : 20, style === 1 ? 7 : 14), grey, 0, 0.78, 0.72));
+  g.add(mesh(new THREE.ConeGeometry(0.09, 0.34, style === 1 ? 6 : 12), mat(0xf5f0e6, style === 1), 0, 1.2, 0.72));
+  [[-0.16, 0.86], [0.16, 0.86]].forEach(function (p) { var e = mesh(new THREE.SphereGeometry(0.05, 8, 8), mat(0xe8402a), p[0], 0.86, p[1]); e.castShadow = false; g.add(e); });
+  if (style === 3) {
+    [[-0.2, 1.0], [0.2, 1.0]].forEach(function (p) { var ear = mesh(new THREE.ConeGeometry(0.1, 0.26, 10), dark, p[0], 1.06, 0.62); ear.rotation.x = -0.3; g.add(ear); });
+    var tail = mesh(new THREE.CylinderGeometry(0.05, 0.02, 0.7, 8), dark, 0, 0.75, -0.85); tail.rotation.x = 0.9; g.add(tail);
+    [[-0.3, 0.35], [0.3, 0.35], [-0.3, -0.35], [0.3, -0.35]].forEach(function (p) { g.add(mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.4, 10), dark, p[0], 0.2, p[1])); });
+  }
+  g.position.set(x, hAt(x, z) + 0.1, z); g.rotation.y = -0.6; return g;
+}
+var CAPS = {
+  1: '<b>1 · Current.</b> The game today: chunky flat shaded shapes, cone trees, box castle. Cheapest to run. About <b>{TRI}</b> triangles in this scene.',
+  2: '<b>2 · Smooth.</b> Same simple shapes, but rounded: smooth shading, domed roofs, ball trees. Softer and more modern, almost the same running cost. About <b>{TRI}</b> triangles.',
+  3: '<b>3 · Detailed.</b> Real modeled pieces: a turned castle tower with battlements and an arched gate, lumpy organic trees, fine craggy ground. The biggest visual jump. About <b>{TRI}</b> triangles, still fine on a phone if we instance the repeated pieces.'
+};
+var curStyle = 1, waterGrp = null;
+function build(style) {
+  curStyle = style;
+  if (root) { scene.remove(root); }
+  scene = new THREE.Scene();
+  var cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; var gx = cv.getContext('2d');
+  var gr = gx.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2f66ad'); gr.addColorStop(0.55, '#5aa9e6'); gr.addColorStop(1, '#a9d5f2');
+  gx.fillStyle = gr; gx.fillRect(0, 0, 4, 256); scene.background = new THREE.CanvasTexture(cv);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9db98a, 0.5));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(14, 20, 9); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+  scene.add(sun);
+  root = new THREE.Group(); scene.add(root);
+  root.add(buildTerrain(style));
+  waterGrp = buildWater(); root.add(waterGrp);
+  var castle = style === 1 ? castleCurrent() : (style === 2 ? castleSmooth() : castleDetailed());
+  castle.position.set(-2.5, hAt(-2.5, -2.5) + 0.35, -2.5); root.add(castle);
+  var spots = [[3.4, -3.4, 1.15], [5.2, -1.2, 0.9], [-5.6, 1.8, 1.3], [-4.2, -5.4, 0.85], [1.8, 3.6, 1.0], [-6.4, -2.2, 1.05]];
+  spots.forEach(function (sp, i) {
+    var tr = style === 1 ? treeCurrent(sp[0], sp[1], sp[2]) : (style === 2 ? treeSmooth(sp[0], sp[1], sp[2], i + 1) : treeDetailed(sp[0], sp[1], sp[2], i + 1));
+    root.add(tr);
+  });
+  root.add(beast(style, 4.6, 3.4));
+  for (var b = 1; b <= 3; b++) document.getElementById('b' + b).className = b === style ? 'on' : '';
+  renderer.render(scene, camera);
+  var tri = renderer.info.render.triangles;
+  document.getElementById('cap').innerHTML = CAPS[style].replace('{TRI}', tri.toLocaleString('en-US'));
+}
+function resize() {
+  var w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+view.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
+window.addEventListener('pointermove', function (e) { if (!drag) return; yaw -= (e.clientX - drag.x) * 0.008; pitch = Math.max(0.25, Math.min(1.15, pitch + (e.clientY - drag.y) * 0.005)); drag = { x: e.clientX, y: e.clientY }; });
+window.addEventListener('pointerup', function () { drag = null; });
+document.getElementById('b1').onclick = function () { build(1); };
+document.getElementById('b2').onclick = function () { build(2); };
+document.getElementById('b3').onclick = function () { build(3); };
+var t0 = Date.now();
+function tick() {
+  requestAnimationFrame(tick);
+  if (!drag) yaw += 0.0016;
+  var t = (Date.now() - t0) / 1000;
+  if (waterGrp) { caust.offset.x = (t * 0.03) % 1; caust.offset.y = (t * 0.021) % 1; }
+  camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 1, Math.cos(yaw) * Math.cos(pitch) * dist);
+  camera.lookAt(0, 0.8, 0);
+  if (scene) renderer.render(scene, camera);
+}
+resize(); build(1); tick();
+</script>
+</body>
+</html>
