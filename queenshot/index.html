@@ -1503,7 +1503,7 @@ function qsQualTick_(dt) { var Q = QS_QUAL; if (!dt || dt > 0.25 || dt <= 0) ret
 function w3mat_(c) { return new THREE.MeshLambertMaterial({ color: c, flatShading: true }); }
 function w3mesh_(geo, c) { var m = new THREE.Mesh(geo, w3mat_(c)); m.castShadow = true; m.receiveShadow = true; return m; }
 function w3HeightE_(e) { if (e < 0.36) return -0.6 + (e / 0.36) * 0.5; return 0.18 + Math.pow((e - 0.36) / 0.64, 1.7) * 7; }
-function w3HAt_(nx, nz) { var h = w3HeightE_(worldNoise_(nx, nz)[0]); if (h > 0.55) { var cr = worldNoise_(nx * 2.7 + 40.3, nz * 2.7 + 40.3)[0]; h += (cr - 0.5) * 1.0 * Math.min(1, (h - 0.55) / 2.2); } return h; }
+function w3HAt_(nx, nz) { var h = w3HeightE_(worldNoise_(nx, nz)[0]); if (h > 0.4) { var cr = worldNoise_(nx * 3.4 + 40.3, nz * 3.4 + 40.3)[0]; h += (cr - 0.5) * 1.5 * Math.min(1, (h - 0.4) / 1.6); } return h; }
 function w3TileH_(x, y) { return w3HAt_(x, y); }
 var W3_PITCH_ = 1.4;
 function w3WX_(x) { return (x - 30.5) * W3_PITCH_; }
@@ -1729,9 +1729,9 @@ function world3dBuild_() {
   var caustics = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: caustTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
   caustics.scale.set(W3_PITCH_, 1, W3_PITCH_); caustics.rotation.x = -Math.PI / 2; caustics.position.y = 0.44; caustics.renderOrder = 3; root.add(caustics);
   var foamCv = document.createElement('canvas'); foamCv.width = foamCv.height = 512; var fxg = foamCv.getContext('2d');
-  for (var fy2 = 1; fy2 <= 60; fy2++) for (var fx3 = 1; fx3 <= 60; fx3++) { var fe = worldNoise_(fx3, fy2)[0]; var fb = 1 - Math.abs(fe - 0.418) / 0.034; if (fb <= 0 || worldHash(fx3, fy2, 97) < 0.22) continue; var fpx = (fx3 - 0.5) / 60 * 512, fpy = (fy2 - 0.5) / 60 * 512, fr2 = 4 + worldHash(fx3, fy2, 98) * 5; var fg2 = fxg.createRadialGradient(fpx, fpy, 0, fpx, fpy, fr2); fg2.addColorStop(0, 'rgba(255,255,255,' + (0.5 * fb).toFixed(3) + ')'); fg2.addColorStop(1, 'rgba(255,255,255,0)'); fxg.fillStyle = fg2; fxg.beginPath(); fxg.arc(fpx, fpy, fr2, 0, 6.29); fxg.fill(); }
+  for (var fy2 = 1; fy2 <= 60; fy2++) for (var fx3 = 1; fx3 <= 60; fx3++) { var fe = worldNoise_(fx3, fy2)[0]; var fb = 1 - Math.abs(fe - 0.418) / 0.034; var fb2 = 1 - Math.abs(fe - 0.398) / 0.02; fb = Math.max(fb, fb2 * 0.8); if (fb <= 0 || worldHash(fx3, fy2, 97) < 0.22) continue; var fpx = (fx3 - 0.5) / 60 * 512, fpy = (fy2 - 0.5) / 60 * 512, fr2 = 7 + worldHash(fx3, fy2, 98) * 5; var fg2 = fxg.createRadialGradient(fpx, fpy, 0, fpx, fpy, fr2); fg2.addColorStop(0, 'rgba(255,255,255,' + (0.85 * fb).toFixed(3) + ')'); fg2.addColorStop(1, 'rgba(255,255,255,0)'); fxg.fillStyle = fg2; fxg.beginPath(); fxg.arc(fpx, fpy, fr2, 0, 6.29); fxg.fill(); }
   var foamTex = new THREE.CanvasTexture(foamCv);
-  var foam = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0.45, depthWrite: false }));
+  var foam = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0.65, depthWrite: false }));
   foam.scale.set(W3_PITCH_, 1, W3_PITCH_); foam.rotation.x = -Math.PI / 2; foam.position.y = 0.47; foam.renderOrder = 4; root.add(foam);
   /* Trees and rocks, instanced, from the same hashes the 2D map uses. */
   var treePts = [], rockPts = [], broadPts = [], tuftPts = [];
@@ -1796,12 +1796,12 @@ function world3dBuild_() {
   var boats = [];
   pickSpreadW3_(deepTiles, 2, 16).forEach(function (bp, bi2) { var bm3 = w3Boat_(bi2 === 0); root.add(bm3); boats.push({ m: bm3, cx: w3WX_(bp[0]), cz: w3WZ_(bp[1]), r: 2.6 + bi2, sp: 0.06 + bi2 * 0.02, ph: bi2 * 2.4 }); });
   var mists = [];
-  pickSpreadW3_(deepTiles, 4, 11).forEach(function (mp2, mi2) { var sm2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: qsMistTex_(), transparent: true, opacity: 0.12, depthWrite: false })); sm2.scale.set(13 + mi2 * 2, 4.5 + (mi2 % 2), 1); sm2.position.set(w3WX_(mp2[0]), 1.1, w3WZ_(mp2[1])); root.add(sm2); mists.push({ sp: sm2, x: sm2.position.x, ph: mi2 * 1.7, op: 0.10 + (mi2 % 3) * 0.02 }); });
-  [[51, 39], [45, 10]].forEach(function (mp3, mi3) { var sm3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: qsMistTex_(), transparent: true, opacity: 0.11, depthWrite: false })); sm3.scale.set(12 + mi3 * 3, 4 + mi3, 1); sm3.position.set(w3WX_(mp3[0]), Math.max(1.0, w3TileH_(mp3[0], mp3[1]) + 1.1), w3WZ_(mp3[1])); root.add(sm3); mists.push({ sp: sm3, x: sm3.position.x, ph: 3 + mi3 * 2.1, op: 0.11 }); });
+  pickSpreadW3_(deepTiles, 4, 11).forEach(function (mp2, mi2) { var sm2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: qsMistTex_(), transparent: true, opacity: 0.12, depthWrite: false })); sm2.scale.set(11 + mi2 * 1.5, 4 + (mi2 % 2), 1); sm2.position.set(w3WX_(mp2[0]), 0.85, w3WZ_(mp2[1])); root.add(sm2); mists.push({ sp: sm2, x: sm2.position.x, ph: mi2 * 1.7, op: 0.21 + (mi2 % 3) * 0.03 }); });
+  [[51, 39], [45, 10]].forEach(function (mp3, mi3) { var sm3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: qsMistTex_(), transparent: true, opacity: 0.11, depthWrite: false })); sm3.scale.set(11 + mi3 * 2, 4 + mi3, 1); sm3.position.set(w3WX_(mp3[0]), Math.max(0.9, w3TileH_(mp3[0], mp3[1]) + 1.0), w3WZ_(mp3[1])); root.add(sm3); mists.push({ sp: sm3, x: sm3.position.x, ph: 3 + mi3 * 2.1, op: 0.22 }); });
   var polGeo = new THREE.BufferGeometry(); var polPos = new Float32Array(130 * 3); var polSeeds = [];
   for (var pi3 = 0; pi3 < 130; pi3++) { var px3 = 2 + worldHash(pi3, 7, 111) * 56, pz3 = 2 + worldHash(pi3, 13, 112) * 56; var sd3 = { x: w3WX_(px3), y: w3HAt_(px3, pz3) + 0.6 + worldHash(pi3, 3, 113) * 1.7, z: w3WZ_(pz3), ph: worldHash(pi3, 5, 114) * 6.28, sp: 0.7 + worldHash(pi3, 9, 115) * 0.7 }; polSeeds.push(sd3); polPos[pi3 * 3] = sd3.x; polPos[pi3 * 3 + 1] = sd3.y; polPos[pi3 * 3 + 2] = sd3.z; }
   polGeo.setAttribute('position', new THREE.BufferAttribute(polPos, 3));
-  var pollen = new THREE.Points(polGeo, new THREE.PointsMaterial({ color: 0xfff3b0, size: 0.16, transparent: true, opacity: 0.75, depthWrite: false }));
+  var pollen = new THREE.Points(polGeo, new THREE.PointsMaterial({ color: 0xfff3b0, size: 0.42, transparent: true, opacity: 0.9, depthWrite: false }));
   pollen.userData.seeds = polSeeds; root.add(pollen);
   /* Selection ring. */
   var selRing = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.68, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
@@ -2029,7 +2029,7 @@ function world3dTick_() {
   if (W3.waterTex) { W3.waterTex.offset.x = (t * 0.008) % 1; W3.waterTex.offset.y = (t * 0.005) % 1; }
   if (W3.waterTex2) { W3.waterTex2.offset.x = (-t * 0.006) % 1; W3.waterTex2.offset.y = (t * 0.009) % 1; }
   if (W3.caustTex) { W3.caustTex.offset.x = (t * 0.05) % 1; W3.caustTex.offset.y = (t * 0.035) % 1; if (W3.caustics) { W3.caustics.position.y = W3.water.position.y + 0.14; W3.caustics.material.opacity = 0.5 + Math.sin(t * 0.9) * 0.16; } }
-  if (W3.foam) { W3.foam.position.y = W3.water.position.y + 0.17; W3.foam.material.opacity = 0.4 + Math.sin(t * 0.8) * 0.1; }
+  if (W3.foam) { W3.foam.position.y = W3.water.position.y + 0.17; W3.foam.material.opacity = 0.58 + Math.sin(t * 0.8) * 0.12; }
   if (W3.mists) { for (var mi9 = 0; mi9 < W3.mists.length; mi9++) { var mm9 = W3.mists[mi9]; mm9.sp.position.x = mm9.x + Math.sin(t * 0.045 + mm9.ph) * 2.4; mm9.sp.material.opacity = mm9.op * (0.72 + 0.28 * Math.sin(t * 0.21 + mm9.ph)); } }
   if (W3.pollen) { var ppA = W3.pollen.geometry.attributes.position, ppS = W3.pollen.userData.seeds; for (var pi9 = 0; pi9 < ppS.length; pi9++) { var sd9 = ppS[pi9]; ppA.setXYZ(pi9, sd9.x + Math.sin(t * 0.24 * sd9.sp + sd9.ph) * 0.9, sd9.y + Math.sin(t * 0.4 * sd9.sp + sd9.ph * 2) * 0.3, sd9.z + Math.cos(t * 0.19 * sd9.sp + sd9.ph) * 0.9); } ppA.needsUpdate = true; }
   var wdt = W3._lastT == null ? 0 : t - W3._lastT; W3._lastT = t; qsQualTick_(wdt);
@@ -6227,9 +6227,9 @@ function town3dTick(dt, t) {
     var p = townSmokePuffs[pi];
     var pr = (t * 0.13 + p.off) % 1;
     p.sp.position.set(p.x + p.sway * pr * 2 + Math.sin(t * 0.7 + p.off * 9) * 0.12 * pr, p.y + pr * 2.6, p.z + pr * 0.4);
-    var sc = 0.55 + pr * 1.7;
+    var sc = 0.7 + pr * 2.1;
     p.sp.scale.set(sc, sc, 1);
-    p.sp.material.opacity = 0.32 * (1 - pr) * Math.min(1, pr * 7) * (0.35 + 0.65 * dayF);
+    p.sp.material.opacity = 0.45 * (1 - pr) * Math.min(1, pr * 7) * (0.35 + 0.65 * dayF);
   }
   for (var bi = 0; bi < townBirds.length; bi++) {
     var b = townBirds[bi];
