@@ -1,15 +1,15 @@
 {
   "name": "QueenShot",
   "short_name": "QueenShot",
-  "start_url": ".",
+  "description": "QueenShot, a co-op kingdom game.",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#101828",
-  "theme_color": "#101828",
+  "orientation": "portrait",
+  "background_color": "#101c30",
+  "theme_color": "#101c30",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    }
+    { "src": "https://i.postimg.cc/bwtT6WBN/qs-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "https://i.postimg.cc/NjH4NSzB/qs-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
