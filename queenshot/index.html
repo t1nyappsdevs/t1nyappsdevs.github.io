@@ -353,6 +353,12 @@ google.script = google.script || {};
       <div class="card">
         <h2>🦸 Your Heroes</h2>
         <div class="small">Tap a hero for their full card: stats, skills, and upgrades. Level up with Hero XP, star up with hero shards.</div>
+        <div id="heroSortBar" style="display:flex; gap:6px; align-items:center; margin-top:9px;">
+          <span class="small">Sort</span>
+          <button class="ghost hsortBtn" data-hsort="rarity" style="flex:1; padding:6px 2px; font-size:13px;">Rarity</button>
+          <button class="ghost hsortBtn" data-hsort="power" style="flex:1; padding:6px 2px; font-size:13px;">Power</button>
+          <button class="ghost hsortBtn" data-hsort="level" style="flex:1; padding:6px 2px; font-size:13px;">Level</button>
+        </div>
         <div class="herogrid" id="heroesBody"></div>
       </div>
     </div>
@@ -3523,10 +3529,26 @@ function starPips_(parts) {
   return s;
 }
 var CLS_ICONS = { infantry: '⚔️', cavalry: '🐎', archers: '🏹' };
+var heroSort_ = null;
+function heroSortGet_() { if (heroSort_) return heroSort_; var d = { key: 'rarity', dir: -1 }; try { var raw = localStorage.getItem('qs_hero_sort'); if (raw) { var p = JSON.parse(raw); if (p && (p.key === 'rarity' || p.key === 'power' || p.key === 'level')) d = { key: p.key, dir: p.dir === 1 ? 1 : -1 }; } } catch (e) {} heroSort_ = d; return d; }
+function heroPower_(h) { return Math.round((h.effAtk || h.atk || 0) + (h.effDef || h.def || 0) + (h.effHp || h.hp || 0) / 10); }
+function heroRarityRank_(r) { return r === 'mythic' ? 3 : (r === 'epic' ? 2 : 1); }
+function sortedHeroes_() { var so = heroSortGet_(); var list = S.heroes.slice(); list.sort(function (a, b) {
+  if (!!a.owned !== !!b.owned) return a.owned ? -1 : 1;
+  var va, vb;
+  if (so.key === 'rarity') { va = heroRarityRank_(a.rarity); vb = heroRarityRank_(b.rarity); }
+  else if (so.key === 'power') { va = heroPower_(a); vb = heroPower_(b); }
+  else { va = a.level || 0; vb = b.level || 0; }
+  if (va !== vb) return so.dir === 1 ? va - vb : vb - va;
+  var pa = heroPower_(a), pb = heroPower_(b);
+  if (pa !== pb) return pb - pa;
+  return String(a.name) < String(b.name) ? -1 : 1;
+}); return list; }
 function renderHeroes() {
+  var sortedList = sortedHeroes_();
   var html = '';
-  for (var i = 0; i < S.heroes.length; i++) {
-    var h = S.heroes[i];
+  for (var i = 0; i < sortedList.length; i++) {
+    var h = sortedList[i];
     html += '<div class="herocard frame-' + h.rarity + (h.owned ? '' : ' locked') + '" data-hero="' + h.id + '">' +
       portraitDiv(h.id) +
       '<div class="hname rarity-' + h.rarity + '">' + esc(h.name) + (h.awayUntil && h.awayUntil > (S && S.serverNow ? S.serverNow : Date.now()) ? ' 🗺️' : '') + '</div>' +
@@ -3534,6 +3556,9 @@ function renderHeroes() {
       '<div class="hmeta">' + (h.owned ? stars(h.stars) + ' Lv ' + h.level + (h.stars < 5 && h.starParts ? ' · ' + h.starParts + '/5 parts' : '') : '🔒 Locked') + '</div></div>';
   }
   el('heroesBody').innerHTML = html;
+  var so2 = heroSortGet_();
+  var sb = document.querySelectorAll('.hsortBtn');
+  for (var q = 0; q < sb.length; q++) { var bk = sb[q].getAttribute('data-hsort'); var on = bk === so2.key; sb[q].style.border = '2px solid ' + (on ? '#c9a44e' : '#2c4470'); sb[q].style.background = on ? 'rgba(201,164,78,0.20)' : 'transparent'; sb[q].style.fontWeight = '700'; sb[q].textContent = (bk === 'rarity' ? 'Rarity' : (bk === 'power' ? 'Power' : 'Level')) + (on ? (so2.dir === 1 ? ' \u25B2' : ' \u25BC') : ''); if (!sb[q]._wired) { sb[q]._wired = true; sb[q].onclick = function () { var k = this.getAttribute('data-hsort'); var cur = heroSortGet_(); if (cur.key === k) cur.dir = cur.dir === 1 ? -1 : 1; else { cur.key = k; cur.dir = -1; } try { localStorage.setItem('qs_hero_sort', JSON.stringify(cur)); } catch (e2) {} renderHeroes(); }; } }
   var cards = document.querySelectorAll('[data-hero]');
   for (var j = 0; j < cards.length; j++) {
     cards[j].onclick = function () { openHeroSheet(this.getAttribute('data-hero')); };
@@ -6539,7 +6564,7 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) {
     bgmWasPlaying_ = !!(au && !au.paused);
     if (au && bgmWasPlaying_) { try { au.pause(); } catch (e) {} }
-    if (token && !awayTimer_) awayTimer_ = setTimeout(awayLogout_, 10000);
+    if (token && !awayTimer_) awayTimer_ = setTimeout(awayLogout_, 600000);
   } else {
     if (awayTimer_) { clearTimeout(awayTimer_); awayTimer_ = null; }
     if (bgmWasPlaying_ && snd.bgm === 'on') bgmStart();
