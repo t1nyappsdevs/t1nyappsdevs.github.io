@@ -757,7 +757,7 @@
     /* =====================================================================
        APP META — bump version + filtersUpdated whenever the library changes.
        ===================================================================== */
-    var APP = { version: '3.2', filtersUpdated: 'Dec 24, 2026' };
+    var APP = { version: '3.3', filtersUpdated: 'Dec 24, 2026' };
     /* The demo photo lives in this JS string — the only copy in the
        file. It is never read back from the button <img>'s runtime
        src: the Apps Script serving frame may rewrite DOM image
@@ -6370,7 +6370,7 @@
        the guard exactly as before, at all times. */
     function saveSurfaceHit(e){
       var t = e && e.target;
-      return !!(t && t.closest && t.closest('#sheetWrap, #resultWrap, #browseWrap'));
+      return !!(t && t.closest && t.closest('#sheetWrap, #resultWrap, #browseWrap, #intensityRow, #adjustPanel'));
     }
     function installRefreshGuard(){
       document.addEventListener('touchmove', function(e){
