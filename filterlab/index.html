@@ -198,7 +198,7 @@
       #stage {
         flex: 1; min-height: 0;
         display: flex; align-items: center; justify-content: center;
-        position: relative; padding: 6px;
+        position: relative; padding: 4px;
         background:
           radial-gradient(1200px 500px at 50% -10%, #17171c 0%, var(--bg) 60%);
         touch-action: none; user-select: none; -webkit-user-select: none;
@@ -272,7 +272,7 @@
          vertical touch movement outright. */
       #tabs {
         display: flex; align-items: center; gap: 4px;
-        padding: 8px 12px 0;
+        padding: 6px 12px 0;
       }
       .tab {
         padding: 8px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 700; color: var(--dim);
@@ -290,7 +290,7 @@
          shrank the photo. Now short descriptions leave the second
          line empty and long ones clamp to two lines with an
          ellipsis; the box height is identical for every filter. */
-      #filterInfo { padding: 8px 16px 0; }
+      #filterInfo { padding: 6px 16px 0; }
       #fiName {
         font-weight: 800; font-size: 15px; line-height: 19px;
         display: inline-block; max-width: calc(100% - 52px);
@@ -299,8 +299,8 @@
       }
       #fiDesc {
         color: var(--dim); font-size: 12.5px; margin-top: 1px;
-        line-height: 17px; height: 34px; overflow: hidden;
-        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+        line-height: 17px; height: 17px; overflow: hidden;
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;
       }
 
       /* Category bar: a clipped viewport; the track inside is dragged by
@@ -310,7 +310,7 @@
         touch-action: none;
       }
       .cat-track {
-        display: flex; gap: 8px; padding: 10px 14px 2px;
+        display: flex; gap: 8px; padding: 6px 14px 2px;
         width: max-content; min-width: 100%;
         will-change: transform;
       }
@@ -331,22 +331,22 @@
         touch-action: none;
       }
       .strip-track {
-        display: flex; gap: 12px;
-        padding: 10px 14px 4px;
+        display: flex; gap: 10px;
+        padding: 6px 14px 2px;
         width: max-content; min-width: 100%;
         will-change: transform;
       }
       .thumb {
-        flex: 0 0 auto; width: 74px; padding: 0; text-align: center; position: relative;
+        flex: 0 0 auto; width: 62px; padding: 0; text-align: center; position: relative;
         touch-action: none;
       }
       .thumb canvas {
-        width: 74px; height: 92px; object-fit: cover; display: block;
+        width: 62px; height: 78px; object-fit: cover; display: block;
         border-radius: 10px; border: 2px solid transparent; background: #222;
       }
       .thumb.sel canvas { border-color: var(--acc); }
       .thumb .tname {
-        display: block; margin-top: 6px; font-size: 11.5px; font-weight: 600; color: var(--dim);
+        display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--dim);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .thumb.sel .tname { color: var(--text); }
@@ -354,7 +354,7 @@
 
       #intensityRow {
         display: flex; align-items: center; gap: 12px;
-        padding: 6px 16px 10px;
+        padding: 2px 16px 6px;
       }
       #intensityRow .ilabel { font-size: 12.5px; font-weight: 700; color: var(--dim); min-width: 74px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       #intVal { font-size: 12.5px; font-weight: 700; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -400,16 +400,16 @@
       /* ---------- filter tools + browse-all (v3.0) ---------- */
       #filterTools {
         display: flex; gap: 8px; align-items: center;
-        padding: 10px 14px 2px;
+        padding: 6px 14px 0;
       }
       #filterSearch {
-        flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px;
+        flex: 1; min-width: 0; padding: 8px 12px; border-radius: 10px;
         background: var(--panel2); border: 1px solid var(--line);
         color: var(--text); font-size: 14px; outline: none;
       }
       #filterSearch:focus { border-color: var(--acc); }
       #browseBtn {
-        flex: 0 0 auto; padding: 10px 14px; border-radius: 10px;
+        flex: 0 0 auto; padding: 8px 14px; border-radius: 10px;
         background: var(--acc); color: var(--acc-ink);
         font-size: 13.5px; font-weight: 800; border: 1px solid var(--acc);
       }
@@ -453,7 +453,7 @@
       }
       .btile { position: relative; text-align: center; cursor: pointer; }
       .btile canvas {
-        width: 100%; height: auto; aspect-ratio: 74 / 92; object-fit: cover;
+        width: 100%; height: auto; aspect-ratio: 62 / 78; object-fit: cover;
         display: block; border-radius: 10px; border: 2px solid transparent; background: #222;
       }
       .btile.sel canvas { border-color: var(--acc); }
@@ -743,7 +743,7 @@
     /* =====================================================================
        APP META — bump version + filtersUpdated whenever the library changes.
        ===================================================================== */
-    var APP = { version: '3.0', filtersUpdated: 'Dec 24, 2026' };
+    var APP = { version: '3.1', filtersUpdated: 'Dec 24, 2026' };
     /* The demo photo lives in this JS string — the only copy in the
        file. It is never read back from the button <img>'s runtime
        src: the Apps Script serving frame may rewrite DOM image
@@ -5688,7 +5688,7 @@
       wrap.className = 'thumb';
       wrap.setAttribute('aria-label', MY_PRESETS_PLACEHOLDER.name + ' — coming soon');
       var box = document.createElement('span');
-      box.style.cssText = 'display:flex;align-items:center;justify-content:center;width:74px;height:92px;border-radius:10px;border:2px dashed #3a3a44;color:#9d9da7;font-size:26px;font-weight:300;background:#17171b;';
+      box.style.cssText = 'display:flex;align-items:center;justify-content:center;width:62px;height:78px;border-radius:10px;border:2px dashed #3a3a44;color:#9d9da7;font-size:26px;font-weight:300;background:#17171b;';
       box.textContent = '+';
       var s = document.createElement('span');
       s.className = 'tname'; s.textContent = MY_PRESETS_PLACEHOLDER.name;
