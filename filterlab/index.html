@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" type="image/png" href="https://i.postimg.cc/VLKnjQWL/filterlab-favicon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <link rel="apple-touch-icon" href="https://i.postimg.cc/zDjwGgc9/icon-192.png" />
     <title>FilterLab</title>
     <style>
       :root {
@@ -394,6 +397,85 @@
       .adj-row.dirty label { color: var(--text); }
       #adjReset { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--acc); padding: 6px 2px; }
 
+      /* ---------- filter tools + browse-all (v3.0) ---------- */
+      #filterTools {
+        display: flex; gap: 8px; align-items: center;
+        padding: 10px 14px 2px;
+      }
+      #filterSearch {
+        flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px;
+        background: var(--panel2); border: 1px solid var(--line);
+        color: var(--text); font-size: 14px; outline: none;
+      }
+      #filterSearch:focus { border-color: var(--acc); }
+      #browseBtn {
+        flex: 0 0 auto; padding: 10px 14px; border-radius: 10px;
+        background: var(--acc); color: var(--acc-ink);
+        font-size: 13.5px; font-weight: 800; border: 1px solid var(--acc);
+      }
+      #browseWrap {
+        position: fixed; inset: 0; background: rgba(0,0,0,.6);
+        display: flex; align-items: flex-end; justify-content: center; z-index: 38;
+      }
+      #browseSheet {
+        width: 100%; max-width: 560px; height: 94dvh;
+        background: var(--panel); border-radius: 20px 20px 0 0;
+        padding: 14px 14px calc(10px + var(--safeb));
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      #browseHead { display: flex; align-items: center; justify-content: space-between; }
+      #browseHead h3 { margin: 0; font-size: 17px; color: var(--text); }
+      #browseClose {
+        width: 38px; height: 38px; border-radius: 10px; font-size: 16px;
+        background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+      }
+      #browseSearch {
+        width: 100%; padding: 11px 12px; border-radius: 10px;
+        background: var(--panel2); border: 1px solid var(--line);
+        color: var(--text); font-size: 14.5px; outline: none;
+      }
+      #browseSearch:focus { border-color: var(--acc); }
+      #browseCats {
+        display: flex; flex-wrap: wrap; gap: 6px;
+        max-height: 118px; overflow-y: auto; flex: 0 0 auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .bcat {
+        padding: 7px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+        background: var(--panel2); border: 1px solid var(--line); color: var(--dim);
+      }
+      .bcat .cnt { font-weight: 600; opacity: .75; }
+      .bcat.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+      #browseGrid {
+        flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+        align-content: start; padding: 2px 0 6px;
+      }
+      .btile { position: relative; text-align: center; cursor: pointer; }
+      .btile canvas {
+        width: 100%; height: auto; aspect-ratio: 74 / 92; object-fit: cover;
+        display: block; border-radius: 10px; border: 2px solid transparent; background: #222;
+      }
+      .btile.sel canvas { border-color: var(--acc); }
+      .btile .tname {
+        display: block; margin-top: 5px; font-size: 11px; font-weight: 600; color: var(--dim);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .btile.sel .tname { color: var(--text); }
+      .btile .newbadge { position: absolute; top: 5px; left: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+      .bstar {
+        position: absolute; top: 3px; right: 3px; width: 30px; height: 30px;
+        border-radius: 9px; border: none; cursor: pointer;
+        background: rgba(11,11,13,.78); color: #f4f3ef; font-size: 16px; line-height: 1;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .bstar.fav { color: #f2a93b; }
+      #browseEmpty { margin: 8px 0; text-align: center; color: var(--dim); font-size: 13.5px; }
+      .stripnote {
+        flex: 0 0 auto; align-self: center; max-width: 210px;
+        color: var(--dim); font-size: 12.5px; line-height: 1.45; padding: 8px 4px;
+      }
+
       /* ---------- save sheet ---------- */
       #sheetWrap {
         position: fixed; inset: 0; background: rgba(0,0,0,.6);
@@ -575,6 +657,10 @@
             <span id="fiName"></span> <span class="newbadge" id="fiNew" hidden>NEW</span>
             <div id="fiDesc"></div>
           </div>
+          <div id="filterTools">
+            <input type="search" id="filterSearch" placeholder="Search filters by name or pack" aria-label="Search filters" autocomplete="off" />
+            <button id="browseBtn">☰ Browse</button>
+          </div>
           <nav id="catBar" aria-label="Filter categories"><div class="cat-track" id="catTrack"></div></nav>
           <div id="strip"><div class="strip-track" id="stripTrack"></div></div>
           <div id="intensityRow" hidden>
@@ -587,6 +673,20 @@
         <div id="adjustPanel" hidden></div>
       </div>
     </section>
+
+    <!-- ======== browse all filters (v3.0) ======== -->
+    <div id="browseWrap" hidden>
+      <div id="browseSheet" role="dialog" aria-label="Browse filters">
+        <div id="browseHead">
+          <h3>Browse filters</h3>
+          <button id="browseClose" aria-label="Close filter browser">✕</button>
+        </div>
+        <input type="search" id="browseSearch" placeholder="Search by name or pack" aria-label="Search filters" autocomplete="off" />
+        <div id="browseCats" aria-label="Filter categories"></div>
+        <div id="browseGrid"></div>
+        <p id="browseEmpty" hidden>No filters match.</p>
+      </div>
+    </div>
 
     <!-- ======== save sheet ======== -->
     <div id="sheetWrap" hidden>
@@ -643,7 +743,7 @@
     /* =====================================================================
        APP META — bump version + filtersUpdated whenever the library changes.
        ===================================================================== */
-    var APP = { version: '2.9', filtersUpdated: 'Dec 24, 2026' };
+    var APP = { version: '3.0', filtersUpdated: 'Dec 24, 2026' };
     /* The demo photo lives in this JS string — the only copy in the
        file. It is never read back from the button <img>'s runtime
        src: the Apps Script serving frame may rewrite DOM image
@@ -5554,6 +5654,9 @@
     }
 
     function filtersForCategory(cat){
+      if (cat === 'favs') return favList();
+      if (cat === 'recent') return recentList();
+      if (cat === 'search') return searchList(state.searchQ || '');
       if (cat === 'all') return FILTERS;
       if (cat === 'trending') return FILTERS.filter(function(f){ return f.trending; });
       /* My Presets pack chips: presets carry cat:'mine' plus a pack id;
@@ -5605,6 +5708,7 @@
       track.appendChild(thumbButton(null));
       var list = filtersForCategory(cat);
       if (cat === 'mine' && list.length === 0) track.appendChild(placeholderTile());
+      if ((cat === 'favs' || cat === 'recent' || cat === 'search') && list.length === 0) track.appendChild(emptyTile(cat));
       markSelectedThumb();
       /* The strip's drag controller is (re)validated as the content
          grows: the clamp range is recomputed and the track returns to
@@ -5639,7 +5743,7 @@
     function buildCatBar(){
       var track = $('catTrack');
       track.innerHTML = '';
-      CATEGORIES.forEach(function(c){
+      visibleCats().forEach(function(c){
         var chip = document.createElement('button');
         chip.className = 'chip' + (state.category === c.id ? ' on' : '');
         chip.textContent = c.label;
@@ -5672,6 +5776,7 @@
       }
       markSelectedThumb();
       queueRender();
+      noteRecent(id);
     }
 
     /* ---------------- adjustments UI ---------------- */
@@ -6251,7 +6356,7 @@
        the guard exactly as before, at all times. */
     function saveSurfaceHit(e){
       var t = e && e.target;
-      return !!(t && t.closest && t.closest('#sheetWrap, #resultWrap'));
+      return !!(t && t.closest && t.closest('#sheetWrap, #resultWrap, #browseWrap'));
     }
     function installRefreshGuard(){
       document.addEventListener('touchmove', function(e){
@@ -6286,6 +6391,204 @@
     }
     function releaseScrollPin(){
       if (pinSpacer) pinSpacer.style.display = 'none';
+    }
+
+    /* ---------------- filter browser, favorites, recent (v3.0) ----------------
+       Favorites and recents persist in localStorage where the host
+       allows it and fall back to memory only. The browse overlay is a
+       save-surface (see the touch guard exemption), so its category
+       list and grid scroll natively. Grid thumbnails are CLONES of the
+       cached strip canvases: getThumb returns the one cached element,
+       and appending it here would rip it out of the strip. */
+    function loadIds(key){
+      try {
+        var v = JSON.parse(localStorage.getItem(key) || '[]');
+        return (v && v.length) ? v.filter(function(id){ return !!FILTER_BY_ID[id]; }) : [];
+      } catch (e) { return []; }
+    }
+    function saveIds(key, arr){
+      try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) {}
+    }
+    var favIds = loadIds('fl_favs_v1');
+    var recentIds = loadIds('fl_recent_v1');
+    state.searchQ = '';
+    state.prevCat = 'trending';
+
+    var CAT_LABEL = {};
+    CATEGORIES.forEach(function(c){ CAT_LABEL[c.id] = c.label; });
+
+    function favList(){ return favIds.map(function(id){ return FILTER_BY_ID[id]; }).filter(Boolean); }
+    function recentList(){ return recentIds.map(function(id){ return FILTER_BY_ID[id]; }).filter(Boolean); }
+    function isFav(id){ return favIds.indexOf(id) !== -1; }
+
+    function searchList(q){
+      q = (q || '').trim().toLowerCase();
+      if (!q) return [];
+      var out = [];
+      for (var i = 0; i < FILTERS.length && out.length < 240; i++) {
+        var f = FILTERS[i];
+        var lab = CAT_LABEL[f.pack] || CAT_LABEL[f.cat] || '';
+        if (f.name.toLowerCase().indexOf(q) !== -1 || lab.toLowerCase().indexOf(q) !== -1) out.push(f);
+      }
+      return out;
+    }
+
+    function visibleCats(){
+      var out = [];
+      if (recentIds.length) out.push({ id:'recent', label:'Recent' });
+      if (favIds.length) out.push({ id:'favs', label:'★ Favorites' });
+      return out.concat(CATEGORIES);
+    }
+
+    function noteRecent(id){
+      if (!id || id === 'orig') return;
+      var had = recentIds.length > 0;
+      recentIds = [id].concat(recentIds.filter(function(x){ return x !== id; })).slice(0, 12);
+      saveIds('fl_recent_v1', recentIds);
+      if (!had) buildCatBar();
+      if (state.category === 'recent') buildStrip();
+    }
+
+    function toggleFav(id){
+      if (isFav(id)) favIds = favIds.filter(function(x){ return x !== id; });
+      else favIds = [id].concat(favIds);
+      saveIds('fl_favs_v1', favIds);
+      buildCatBar();
+      if (state.category === 'favs') buildStrip();
+      var stars = $('browseGrid').querySelectorAll('.bstar');
+      for (var i = 0; i < stars.length; i++) {
+        if (stars[i].dataset.id === id) {
+          stars[i].classList.toggle('fav', isFav(id));
+          stars[i].textContent = isFav(id) ? '★' : '☆';
+        }
+      }
+    }
+
+    function emptyTile(cat){
+      var d = document.createElement('div');
+      d.className = 'stripnote';
+      d.textContent = cat === 'favs' ? 'No favorites yet. Open Browse and tap the star on filters you love.'
+        : cat === 'recent' ? 'Nothing here yet. Filters you use will show up here.'
+        : 'No matches. Try another name.';
+      return d;
+    }
+
+    function setSearch(q){
+      state.searchQ = q;
+      if ((q || '').trim()) {
+        if (state.category !== 'search') { state.prevCat = state.category; state.category = 'search'; buildCatBar(); }
+        buildStrip();
+      } else if (state.category === 'search') {
+        state.category = state.prevCat || 'trending';
+        buildCatBar(); buildStrip();
+      }
+    }
+
+    /* ----- browse overlay ----- */
+    var browseCat = 'all';
+    var browseToken = 0;
+
+    function browseList(){
+      var q = ($('browseSearch').value || '').trim();
+      return q ? searchList(q) : filtersForCategory(browseCat);
+    }
+
+    function renderBrowseCats(){
+      var wrap = $('browseCats');
+      wrap.innerHTML = '';
+      visibleCats().forEach(function(c){
+        var n = filtersForCategory(c.id).length;
+        var b = document.createElement('button');
+        b.className = 'bcat' + (browseCat === c.id ? ' on' : '');
+        b.textContent = c.label + ' ';
+        var cnt = document.createElement('span');
+        cnt.className = 'cnt'; cnt.textContent = n;
+        b.appendChild(cnt);
+        b.addEventListener('click', function(){
+          browseCat = c.id;
+          $('browseSearch').value = '';
+          renderBrowseCats(); buildBrowseGrid();
+        });
+        wrap.appendChild(b);
+      });
+    }
+
+    function cloneThumb(f){
+      var srcC = getThumb(f);
+      var c = document.createElement('canvas');
+      c.width = srcC.width; c.height = srcC.height;
+      c.getContext('2d').drawImage(srcC, 0, 0);
+      return c;
+    }
+
+    function browseTile(f){
+      var t = document.createElement('div');
+      t.className = 'btile' + (f && state.filterId === f.id ? ' sel' : '');
+      t.appendChild(cloneThumb(f));
+      var s = document.createElement('span');
+      s.className = 'tname';
+      s.textContent = f ? f.name : 'Original';
+      t.appendChild(s);
+      if (f && f.isNew) {
+        var nb = document.createElement('span');
+        nb.className = 'newbadge'; nb.textContent = 'NEW';
+        t.appendChild(nb);
+      }
+      if (f) {
+        var star = document.createElement('button');
+        star.className = 'bstar' + (isFav(f.id) ? ' fav' : '');
+        star.dataset.id = f.id;
+        star.textContent = isFav(f.id) ? '★' : '☆';
+        star.setAttribute('aria-label', 'Favorite ' + f.name);
+        star.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(f.id); });
+        t.appendChild(star);
+      }
+      t.addEventListener('click', function(){ pickBrowse(f); });
+      return t;
+    }
+
+    function buildBrowseGrid(){
+      var grid = $('browseGrid');
+      var token = ++browseToken;
+      var list = browseList();
+      var searching = !!($('browseSearch').value || '').trim();
+      grid.innerHTML = '';
+      grid.scrollTop = 0;
+      $('browseEmpty').hidden = list.length > 0;
+      var items = list.slice();
+      if (!searching && browseCat === 'all') items.unshift(null);
+      var i = 0;
+      function step(){
+        if (token !== browseToken) return;
+        var end = Math.min(items.length, i + 48);
+        for (; i < end; i++) grid.appendChild(browseTile(items[i]));
+        if (i < items.length) requestAnimationFrame(step);
+      }
+      if (items.length) step();
+    }
+
+    function pickBrowse(f){
+      closeBrowse();
+      if (!f) { selectFilter('orig'); return; }
+      state.category = f.pack ? f.pack : f.cat;
+      selectFilter(f.id);
+      buildCatBar(); buildStrip();
+    }
+
+    function openBrowse(){
+      browseCat = (state.category === 'search' || state.category === 'mine') ? 'all' : state.category;
+      $('browseSearch').value = '';
+      $('browseWrap').hidden = false;
+      renderBrowseCats(); buildBrowseGrid();
+    }
+    function closeBrowse(){ $('browseWrap').hidden = true; }
+
+    function initBrowse(){
+      $('filterSearch').addEventListener('input', function(){ setSearch(this.value); });
+      $('browseBtn').addEventListener('click', openBrowse);
+      $('browseClose').addEventListener('click', closeBrowse);
+      $('browseWrap').addEventListener('click', function(e){ if (e.target === this) closeBrowse(); });
+      $('browseSearch').addEventListener('input', function(){ buildBrowseGrid(); });
     }
 
     /* ---------------- wiring ---------------- */
@@ -6565,8 +6868,14 @@
 
       buildAdjustPanel();
       buildCatBar();
+      initBrowse();
     }
     init();
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        try { navigator.serviceWorker.register('sw.js'); } catch (e) {}
+      }
     </script>
 </body>
 </html>
