@@ -617,6 +617,47 @@ function ic_(name) { return '<span class="ic"><svg viewBox="0 0 24 24">' + (QS_I
 var HEROES_VERSION_PAGE = 1;
 var heroDefsById = null;
 var heroDefsFetching_ = false;
+/* Static defs join (Dec 28, 2026 perf pass): building, research,
+   goal, achievement and banner text ships once per version through
+   apiStaticDefs and is joined back by id at every state assignment,
+   the same pattern as the hero defs above. STATIC_DEFS_VERSION_PAGE
+   must match the server STATIC_DEFS_VERSION. */
+var STATIC_DEFS_VERSION_PAGE = 1;
+var staticDefs_ = null;
+var staticDefsFetching_ = false;
+function joinDefs_(state) {
+  if (!state) return state;
+  if (!staticDefs_) { staticDefsFetch_(); return state; }
+  var d = staticDefs_, i, m;
+  if (state.buildings && d.buildings) { m = {}; for (i = 0; i < d.buildings.length; i++) m[d.buildings[i].id] = d.buildings[i]; for (i = 0; i < state.buildings.length; i++) { var b = state.buildings[i], bd = m[b.id]; if (bd) { b.name = bd.name; b.desc = bd.desc; } } }
+  if (state.research && state.research.nodes && d.research) { m = {}; for (i = 0; i < d.research.length; i++) m[d.research[i].id] = d.research[i]; for (i = 0; i < state.research.nodes.length; i++) { var n = state.research.nodes[i], nd = m[n.id]; if (nd) { n.branch = nd.branch; n.name = nd.name; n.icon = nd.icon; n.what = nd.what; n.per = nd.per; n.max = nd.max; } } }
+  if (state.goals && d.goalsDaily) { var joinGoals_ = function (list, defs) { if (!list || !defs) return; var gm = {}; for (var gi = 0; gi < defs.length; gi++) gm[defs[gi].id] = defs[gi]; for (var gj = 0; gj < list.length; gj++) { var gd = gm[list[gj].id]; if (gd) { list[gj].icon = gd.icon; list[gj].name = gd.name; list[gj].target = gd.target; list[gj].rewardLabel = gd.rewardLabel; } } }; joinGoals_(state.goals.daily, d.goalsDaily); joinGoals_(state.goals.weekly, d.goalsWeekly); }
+  if (state.achievements && d.achievements) { m = {}; for (i = 0; i < d.achievements.length; i++) m[d.achievements[i].id] = d.achievements[i]; for (i = 0; i < state.achievements.length; i++) { var a = state.achievements[i], ad = m[a.id]; if (ad) { a.icon = ad.icon; a.name = ad.name; a.unit = ad.unit; if (a.tiers && ad.tiers) { for (var ti = 0; ti < a.tiers.length && ti < ad.tiers.length; ti++) { a.tiers[ti].target = ad.tiers[ti].target; a.tiers[ti].rewardLabel = ad.tiers[ti].rewardLabel; } } } } }
+  if (state.banners && d.banners) state.banners.defs = d.banners;
+  return state;
+}
+function staticDefsFetch_() {
+  if (staticDefs_ || staticDefsFetching_) return;
+  try {
+    var raw = localStorage.getItem('qs_static_defs');
+    if (raw) {
+      var cached = JSON.parse(raw);
+      if (cached && cached.version === STATIC_DEFS_VERSION_PAGE && cached.bundle && cached.bundle.buildings) {
+        staticDefs_ = cached.bundle;
+        if (S) joinDefs_(S);
+        return;
+      }
+    }
+  } catch (e) { }
+  staticDefsFetching_ = true;
+  google.script.run.withSuccessHandler(function (res) {
+    staticDefsFetching_ = false;
+    if (!res || !res.ok) return;
+    staticDefs_ = { buildings: res.buildings, research: res.research, goalsDaily: res.goalsDaily, goalsWeekly: res.goalsWeekly, achievements: res.achievements, banners: res.banners };
+    try { localStorage.setItem('qs_static_defs', JSON.stringify({ version: res.defsVersion, bundle: staticDefs_ })); } catch (e) { }
+    if (S) { joinDefs_(S); render(); }
+  }).withFailureHandler(function () { staticDefsFetching_ = false; }).apiStaticDefs();
+}
 function joinHeroes_(state) {
   if (!state || !state.heroes) return state;
   if (!heroDefsById) { heroDefsFetch_(); return state; }
@@ -630,6 +671,7 @@ function joinHeroes_(state) {
     h.skills = d.skills; h.prodResource = d.prodResource; h.maxExpPct = d.maxExpPct; h.unlockCost = d.unlockCost;
     if (h.effAtk === undefined) { h.effAtk = d.atk; h.effDef = d.def; h.effHp = d.hp; }
   }
+  joinDefs_(state);
   return state;
 }
 function heroDefsFetch_() {
@@ -1284,7 +1326,8 @@ function call(fn, args, onOk) {
       showWait(false);
       if (!res || !res.ok) { setMsg(res && res.error ? res.error : 'Something went wrong.', true); return; }
       setMsg('');
-      if (res.state) { S = joinHeroes_(res.state); render(); }
+      if (res.patch) { if (S) { for (var pk in res.patch) S[pk] = res.patch[pk]; joinDefs_(S); render(); } else refresh(); }
+      else if (res.state) { S = joinHeroes_(res.state); render(); }
       if (onOk) onOk(res);
     })
     .withFailureHandler(function (e) { if (done) return; done = true; clearTimeout(callWatchdog); busy = false; showWait(false); setMsg('Connection problem: ' + e.message, true); });
@@ -1337,7 +1380,7 @@ function renderChat_(msgs) {
   var tail = chatLastMsgs_.slice(chatOpen_ ? -10 : -2);
   if (!tail.length) { box.innerHTML = '<div style="opacity:.6;">No messages yet. Say hello to the kingdom.</div>'; return; }
   var html = '';
-  for (var i = 0; i < tail.length; i++) { var m = tail[i]; html += '<div><span style="color:' + (m.mine ? '#ffd166' : '#9fd0ff') + '; font-weight:600;">' + esc(m.name) + '</span> <span style="opacity:.5;">' + chatTime_(m.at) + '</span> ' + esc(m.text) + '</div>'; }
+  for (var i = 0; i < tail.length; i++) { var m = tail[i]; html += '<div' + (m.pending ? ' style="opacity:.55;"' : '') + '><span style="color:' + (m.mine ? '#ffd166' : '#9fd0ff') + '; font-weight:600;">' + esc(m.name) + '</span> <span style="opacity:.5;">' + (m.pending ? 'sending' : chatTime_(m.at)) + '</span> ' + esc(m.text) + '</div>'; }
   box.innerHTML = html;
   if (chatOpen_) box.scrollTop = box.scrollHeight;
 }
@@ -1359,11 +1402,17 @@ function chatSend_() {
   var text = (inp.value || '').trim();
   if (!text) return;
   inp.value = '';
+  var pend = { name: (S && S.player && S.player.name) || 'You', text: text, at: Date.now(), mine: true, pending: true };
+  if (!chatLastMsgs_) chatLastMsgs_ = [];
+  chatLastMsgs_.push(pend);
+  renderChat_(chatLastMsgs_);
   var tries = 0;
   var attempt = function () {
     tries++;
     var started = chatRun_('apiChatSend', [token, text], function (res) { renderChat_(res.messages); }, function () {
       if (tries < 3) { setTimeout(attempt, 1200); return; }
+      var pi = chatLastMsgs_.indexOf(pend);
+      if (pi >= 0) { chatLastMsgs_.splice(pi, 1); renderChat_(chatLastMsgs_); }
       var inp2 = el('chatInput');
       if (inp2 && !inp2.value) inp2.value = text;
       setMsg('Chat could not send just now. Your text is back in the box, tap Send to retry.', true);
