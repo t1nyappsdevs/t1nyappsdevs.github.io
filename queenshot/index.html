@@ -525,6 +525,9 @@ google.script = google.script || {};
 <div id="gemConfirmSheet" class="sheet hidden">
   <div class="sheetbox" id="gemConfirmBody"></div>
 </div>
+<div id="marchConfirmSheet" class="sheet hidden">
+  <div class="sheetbox" id="marchConfirmBody"></div>
+</div>
 <div id="cropSheet" class="sheet hidden">
   <div class="sheetbox">
     <h2 style="margin-top:0;">✂️ Crop your photo</h2>
@@ -2861,7 +2864,7 @@ function renderMonsterPanel_(x, y, mon, head) {
     el('monMax').onclick = function () { monsterSel.count = maxSend; renderMonsterPanel_(x, y, mon, head); };
     el('monHalf').onclick = function () { monsterSel.count = Math.floor(maxSend / 2); renderMonsterPanel_(x, y, mon, head); };
     el('monLast').onclick = function () { var lastM = 0; try { lastM = Number(localStorage.getItem('kc_last_monster') || 0); } catch (e) {} if (lastM > 0) monsterSel.count = Math.min(lastM, maxSend); renderMonsterPanel_(x, y, mon, head); };
-    el('monsterBtn').onclick = function () { try { localStorage.setItem('kc_last_monster', String(monsterSel.count)); } catch (e) {} call('apiMonsterMarch', [token, mon.id, monsterSel.count], function () { setMsg('🚶 Your troops are marching on the ' + mon.name + '. Watch them on the map: the loot comes home with them.'); renderWorld(false); }); }; } }
+    el('monsterBtn').onclick = function () { confirmMonsterMarch_(function () { try { localStorage.setItem('kc_last_monster', String(monsterSel.count)); } catch (e) {} call('apiMonsterMarch', [token, mon.id, monsterSel.count], function () { setMsg('🚶 Your troops are marching on the ' + mon.name + '. Watch them on the map: the loot comes home with them.'); renderWorld(false); }); }); }; } }
 var gatherSel = { x: 0, y: 0, count: 0 };
 function gatherSpecClient_(node) { var g = S.world.gather; if (!g) return null; for (var i = 0; i < g.levels.length; i++) { if (g.levels[i].level === node.level) return g.levels[i]; } return null; }
 function renderGatherPanel_(x, y, node, head) {
@@ -2939,6 +2942,27 @@ function confirmGems_(what, cost, onYes) {
   el('gemConfirmSheet').className = 'sheet';
   el('gemConfirmYes').onclick = function () { el('gemConfirmSheet').className = 'sheet hidden'; onYes(); };
   el('gemConfirmNo').onclick = function () { el('gemConfirmSheet').className = 'sheet hidden'; };
+}
+/* Monster march guard (Dec 29, 2026, Lorenz): if troops are already
+   out on a march, sending another one asks first. At the march cap
+   it says so instead of asking. */
+function confirmMonsterMarch_(onYes) {
+  var marches = (S && S.world && S.world.marches) || [];
+  if (!marches.length) { onYes(); return; }
+  var maxM = (S.world.gather && S.world.gather.maxMarches) || 3;
+  if (marches.length >= maxM) { setMsg('All ' + maxM + ' of your march slots are busy. Wait for one to come home first.', true); return; }
+  var nowSrv = Date.now() + (serverOffset || 0);
+  var soonest = 0;
+  for (var i = 0; i < marches.length; i++) { var r = marches[i].returnAt || 0; if (r && (!soonest || r < soonest)) soonest = r; }
+  var when = soonest ? ' The next one is back in about ' + fmtDur(Math.max(0, soonest - nowSrv)) + '.' : '';
+  var body = el('marchConfirmBody');
+  if (!body) { onYes(); return; }
+  body.innerHTML = '<h2 style="margin-top:0;">🚶 Troops already marching</h2><div class="small">You already have <b>' + marches.length + (marches.length === 1 ? ' march' : ' marches') + '</b> out.' + when + ' Are you sure you want to send another march?</div>'
+    + '<button class="blue" id="marchConfirmYes" style="width:100%; margin-top:14px;">Yes, send another march</button>'
+    + '<button class="ghost" id="marchConfirmNo" style="width:100%; margin-top:8px;">No, keep them home</button>';
+  el('marchConfirmSheet').className = 'sheet';
+  el('marchConfirmYes').onclick = function () { el('marchConfirmSheet').className = 'sheet hidden'; onYes(); };
+  el('marchConfirmNo').onclick = function () { el('marchConfirmSheet').className = 'sheet hidden'; };
 }
 function renderResearch() {
   var box = el('researchBody');
@@ -4519,7 +4543,7 @@ function renderNearby_() {
       if (m.beaten) return;
       var ok = mp >= m.power;
       if (nearbyBeatable && !ok) return;
-      rows.push({ x: m.x, y: m.y, d: dist(m.x, m.y), label: m.icon + ' ' + esc(m.name), sub: 'power ' + fmt(m.power) + ' · your best march ' + fmt(mp) + (ok ? ' · ✅ beatable' : '') });
+      rows.push({ x: m.x, y: m.y, d: dist(m.x, m.y), label: m.icon + ' ' + esc(m.name), sub: 'power ' + fmt(m.power) + ' · your best march ' + fmt(mp) + (ok ? ' · ✅ beatable' : '') + (m.rewards ? '<br>🎁 May gain ' + lootLine_(m.rewards) + ' · ' + fmt(m.rewards.heroXp || 0) + ' ⭐ Hero XP' : '') });
     });
   }
   if (nearbyFilter === 'all' || nearbyFilter === 'castles') {
