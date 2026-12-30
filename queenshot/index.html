@@ -77,6 +77,14 @@ google.script = google.script || {};
   .hudbtns { display: flex; gap: 6px; justify-content: flex-end; padding-top: 5px; }
   .iconbtn { width: 36px; height: 30px; padding: 0; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; }
   .iconbtn.off { opacity: 0.45; }
+  .qswitch { position: relative; width: 56px; height: 44px; flex: none; background: none; border: none; padding: 0; cursor: pointer; }
+  .qswitch .qtrack { position: absolute; left: 2px; top: 11px; width: 52px; height: 22px; border-radius: 999px; background: #22314f; border: 1px solid #3a4f7d; transition: background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+  .qswitch .qknob { position: absolute; left: 5px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: #8fa3c8; transform-origin: center; transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), background 0.18s ease, box-shadow 0.18s ease; }
+  .qswitch.on .qtrack { background: #14335e; border-color: #57b6ff; box-shadow: 0 0 10px rgba(87, 182, 255, 0.75), inset 0 0 8px rgba(87, 182, 255, 0.45); }
+  .qswitch.on .qknob { transform: translateX(30px); background: #bfe6ff; box-shadow: 0 0 10px rgba(140, 210, 255, 0.95); }
+  .qswitch.squish .qknob { animation: qsquish 0.24s ease; }
+  @keyframes qsquish { 0% { scale: 1 1; } 35% { scale: 1.4 0.7; } 70% { scale: 0.88 1.12; } 100% { scale: 1 1; } }
+  @media (prefers-reduced-motion: reduce) { .qswitch .qknob { transition: none; } .qswitch.squish .qknob { animation: none; } }
   .res { background: #1a2540; border: 1px solid #41619e; border-radius: 999px; padding: 4px 9px; font-size: 12.5px; white-space: nowrap; }
   .res b { color: #ffd166; }
   .res.flash { animation: resFlash 0.7s ease; }
@@ -1061,14 +1069,42 @@ var bootEnterBtn_ = el('bootEnterBtn');
 if (bootEnterBtn_) bootEnterBtn_.onclick = function () { bootGestured_ = true; bootFinish_(); };
 bootTimer_ = setInterval(bootTick_, 60);
 heroDefsFetch_();
+/* Sound on and off, one path for the top buttons and the sheet
+   switches (Dec 29, 2026): flip, save, read the save back, and roll
+   back visibly if the device refused it, so a switch never shows a
+   state that is not in effect. */
+function setSndToggle_(key, btn) {
+  var prev = snd[key];
+  var want = prev === 'on' ? 'off' : 'on';
+  snd[key] = want;
+  lsSet('kc_' + key, want);
+  if (lsGet('kc_' + key, '') !== want) { snd[key] = prev; lsSet('kc_' + key, prev); }
+  if (snd[key] !== prev) {
+    if (key === 'bgm') { if (snd.bgm === 'on') bgmStart(); else bgmStop(); }
+    if (key === 'voice' && snd.voice !== 'on') { var va = el('voiceAudio'); if (va) { try { va.pause(); } catch (e) {} } }
+    if (key === 'sfx' && snd.sfx === 'on') sfxTap();
+  }
+  renderSound();
+  syncSndSheet_();
+  if (btn) { btn.classList.remove('squish'); void btn.offsetWidth; btn.classList.add('squish'); }
+}
+function syncSndSheet_() {
+  var body = el('sndSheetBody');
+  if (!body) return;
+  var sws = body.querySelectorAll('[data-snd]');
+  for (var i = 0; i < sws.length; i++) { var k = sws[i].getAttribute('data-snd'); var on = snd[k] === 'on'; sws[i].className = 'qswitch' + (on ? ' on' : ''); sws[i].setAttribute('aria-checked', on ? 'true' : 'false'); }
+}
 function openSndSheet_() {
   var body = el('sndSheetBody');
   if (!body) return;
   function row_(icon, label, key, val) {
-    return '<div class="flex" style="align-items:center; gap:10px; margin-top:12px;"><span style="font-size:18px;">' + icon + '</span><span class="grow">' + label + '</span><input type="range" min="0" max="100" value="' + Math.round(val * 100) + '" data-vol="' + key + '" style="flex:1.4;"><span data-volval="' + key + '" style="width:38px; text-align:right;">' + Math.round(val * 100) + '%</span></div>';
+    var on = snd[key] === 'on';
+    return '<div style="margin-top:14px;"><div class="flex" style="align-items:center; gap:10px;"><span style="font-size:18px;">' + icon + '</span><span class="grow">' + label + '</span>'
+      + '<button class="qswitch' + (on ? ' on' : '') + '" data-snd="' + key + '" role="switch" aria-checked="' + on + '" aria-label="' + label + ' on or off"><span class="qtrack"></span><span class="qknob"></span></button></div>'
+      + '<div class="flex" style="align-items:center; gap:10px; margin-top:2px;"><input type="range" min="0" max="100" value="' + Math.round(val * 100) + '" data-vol="' + key + '" style="flex:1;"><span data-volval="' + key + '" style="width:38px; text-align:right;">' + Math.round(val * 100) + '%</span></div></div>';
   }
   body.innerHTML = '<h2 style="margin-top:0;">🎚️ Sound volumes</h2>' +
-    '<div class="tiny">Set how loud each sound plays on this device. The on and off buttons up top still work as mute switches.</div>' +
+    '<div class="tiny">Flip a switch to turn a sound on or off, and slide to set how loud it plays on this device. The buttons up top are the same switches.</div>' +
     row_('🎵', 'Music', 'bgm', sndVol.bgm) +
     row_('🔊', 'Sound effects', 'sfx', sndVol.sfx) +
     row_('🗣️', 'Voices', 'voice', sndVol.voice) +
@@ -1087,6 +1123,8 @@ function openSndSheet_() {
     };
     sliders[i].onchange = function () { if (this.getAttribute('data-vol') === 'sfx') sfxTap(); };
   }
+  var sws = body.querySelectorAll('[data-snd]');
+  for (var j = 0; j < sws.length; j++) { sws[j].onclick = function () { setSndToggle_(this.getAttribute('data-snd'), this); }; }
   el('sndSheetClose').onclick = function () { el('sndSheet').className = 'sheet hidden'; };
   el('sndSheet').className = 'sheet';
 }
@@ -6548,23 +6586,9 @@ el('registerBtn').onclick = doRegister;
 el('nameBtn').onclick = doSetName;
 el('toRegisterBtn').onclick = function () { showLoginCards_('register'); setMsg(''); };
 el('toLoginBtn').onclick = function () { showLoginCards_('login'); setMsg(''); };
-el('sndBgm').onclick = function () {
-  snd.bgm = snd.bgm === 'on' ? 'off' : 'on';
-  lsSet('kc_bgm', snd.bgm);
-  if (snd.bgm === 'on') bgmStart(); else bgmStop();
-  renderSound();
-};
-el('sndSfx').onclick = function () {
-  snd.sfx = snd.sfx === 'on' ? 'off' : 'on';
-  lsSet('kc_sfx', snd.sfx);
-  renderSound();
-};
-el('sndVoice').onclick = function () {
-  snd.voice = snd.voice === 'on' ? 'off' : 'on';
-  lsSet('kc_voice', snd.voice);
-  if (snd.voice !== 'on') { var va = el('voiceAudio'); if (va) { try { va.pause(); } catch (e) {} } }
-  renderSound();
-};
+el('sndBgm').onclick = function () { setSndToggle_('bgm', null); };
+el('sndSfx').onclick = function () { setSndToggle_('sfx', null); };
+el('sndVoice').onclick = function () { setSndToggle_('voice', null); };
 el('sndVolBtn').onclick = function () { openSndSheet_(); };
 el('hudRaidPower').onclick = function () { renderRaidInfo_(); };
 el('chatSend').onclick = function () { chatSend_(); };
