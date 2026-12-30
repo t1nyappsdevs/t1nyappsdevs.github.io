@@ -137,6 +137,46 @@
       #pickGallery { background: var(--acc); color: var(--acc-ink); }
       #pickCamera { background: var(--panel2); border: 1px solid var(--line); color: var(--text); }
       .dz-note { margin-top: 16px !important; margin-bottom: 0 !important; font-size: 12.5px !important; color: var(--faint) !important; }
+      /* ---------- session photos (v3.4) ---------- */
+      #sessionWrap { margin-top: 20px; width: 100%; max-width: 560px; }
+      #sessionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      #sessionHead h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 0; }
+      #sessionCount { font-size: 12.5px; color: var(--faint); font-weight: 700; }
+      #sessionHint { color: var(--dim); font-size: 13px; line-height: 1.45; margin: 6px 0 10px; }
+      #sessionGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      @media (min-width: 640px) { #sessionGrid { grid-template-columns: repeat(4, 1fr); } }
+      .stile { position: relative; padding: 0; background: none; border: none; cursor: pointer; text-align: left; }
+      .stile img {
+        width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block;
+        border-radius: 12px; border: 2px solid var(--line); background: var(--panel2);
+      }
+      .stile.on img { border-color: var(--acc); }
+      .stile .sname {
+        display: block; margin-top: 5px; font-size: 11.5px; font-weight: 600; color: var(--dim);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .stile.on .sname { color: var(--text); }
+      .stile .sbadge {
+        position: absolute; top: 6px; left: 6px; padding: 3px 7px; border-radius: 999px;
+        background: var(--acc); color: var(--acc-ink); font-size: 10.5px; font-weight: 800;
+      }
+      .stile .sremove {
+        position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 9px;
+        background: rgba(11,11,13,.8); color: #f4f3ef; font-size: 13px; line-height: 1;
+        display: flex; align-items: center; justify-content: center;
+      }
+      /* ---------- drop overlay (v3.4) ---------- */
+      #dropOverlay {
+        position: fixed; inset: 0; z-index: 70; padding: 18px;
+        background: rgba(0,0,0,.55); pointer-events: none;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .drop-card {
+        background: var(--panel); color: var(--text); border: 2px dashed var(--acc);
+        border-radius: 20px; padding: 26px 30px; text-align: center; max-width: 420px;
+      }
+      .drop-card h2 { margin: 0 0 6px; font-size: 20px; }
+      .drop-card p { margin: 0; color: var(--dim); font-size: 14px; line-height: 1.5; }
       #demoBtn {
         margin-top: 20px; width: 100%; max-width: 560px;
         display: flex; align-items: center; gap: 14px;
@@ -625,13 +665,22 @@
           <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/>
         </svg>
         <h1>Add a photo to edit</h1>
-        <p>Pick a shot from your phone or take a new one, then try the filters everyone is using right now.</p>
+        <p>Pick one or more shots from your phone or take a new one, then try the filters everyone is using right now.</p>
         <div class="dz-btns">
           <button id="pickGallery">Choose from gallery</button>
           <button id="pickCamera">Take a photo</button>
         </div>
-        <p class="dz-note">On a computer you can also drag &amp; drop a photo anywhere on this page.</p>
+        <p class="dz-note">On a computer you can also drag &amp; drop photos anywhere on this page.</p>
       </div>
+
+      <section id="sessionWrap" hidden aria-label="Session photos">
+        <div id="sessionHead">
+          <h2>Session photos</h2>
+          <span id="sessionCount"></span>
+        </div>
+        <p id="sessionHint">Tap a photo to edit it. Each photo keeps its own filter and adjustments.</p>
+        <div id="sessionGrid"></div>
+      </section>
 
       <button id="demoBtn">
         <img id="demoImg" alt="Desert golden-hour portrait" />
@@ -734,6 +783,13 @@
       </div>
     </div>
 
+    <div id="dropOverlay" hidden>
+      <div class="drop-card">
+        <h2>Drop photos to add them</h2>
+        <p>If you are editing, new photos join your session without replacing the photo you are working on.</p>
+      </div>
+    </div>
+
     <div id="toast" role="status"></div>
 
     <button id="topBtn" hidden>
@@ -741,7 +797,7 @@
       Back to top
     </button>
 
-    <input type="file" id="fileGallery" accept="image/*" hidden />
+    <input type="file" id="fileGallery" accept="image/*" multiple hidden />
     <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden />
 
     <!-- ======== fullscreen viewer ======== -->
@@ -757,7 +813,7 @@
     /* =====================================================================
        APP META — bump version + filtersUpdated whenever the library changes.
        ===================================================================== */
-    var APP = { version: '3.3', filtersUpdated: 'Dec 24, 2026' };
+    var APP = { version: '3.4', filtersUpdated: 'Dec 24, 2026' };
     /* The demo photo lives in this JS string — the only copy in the
        file. It is never read back from the button <img>'s runtime
        src: the Apps Script serving frame may rewrite DOM image
@@ -5378,6 +5434,15 @@
     var pendingStashUrl = null; /* stashed photo (data URL) offered after a reload */
     var srcKind = 'demo';      /* 'file' | 'demo' | 'stash' — the load in flight */
     var demoRetried = false;   /* one demo reload from DEMO_URI is allowed */
+    /* Session photos (v3.4): the opening screen grid. Each item keeps
+       its own settings snapshot; only the active photo is decoded at
+       full size, the rest live as file references + small thumbnails.
+       Same session only - a full reload still resumes just the active
+       photo through the existing single photo stash. */
+    var sessionPhotos = [];
+    var activePhotoId = null;
+    var sessionSeq = 0;
+    var SESSION_LIMIT = 12;
 
     /* ---------------- helpers ---------------- */
     function $(id){ return document.getElementById(id); }
@@ -5865,6 +5930,7 @@
          (or a stashed one is waiting), the home view offers it back. */
       $('resumeBtn').hidden = !(state.img || pendingStashUrl);
       if (state.img) { try { $('resumeThumb').src = thumbSrc.toDataURL('image/jpeg', 0.8); } catch (e) {} }
+      renderSessionGrid();
       syncTopBtn();
     }
 
@@ -5919,6 +5985,8 @@
         sessionStorage.setItem('fl_img', stashC.toDataURL('image/jpeg', 0.85));
       } catch (e) {}
       thumbCache = {};
+      var actItem = getSessionPhoto(activePhotoId);
+      if (actItem && !actItem.thumb) { try { actItem.thumb = thumbSrc.toDataURL('image/jpeg', 0.82); } catch (e) {} }
       state.filterId = 'orig'; state.intensity = 100; $('intensity').value = 100;
       ADJUSTMENTS.forEach(function(a){ setAdj(a.k, 0); });
       state.compareLatch = false; state.compareHold = false;
@@ -5962,6 +6030,198 @@
           }
         }
       });
+    }
+
+    /* ---------------- session photos (v3.4) ---------------- */
+    function defaultSettings(){
+      var s = { filterId: 'orig', intensity: 100, adj: {}, category: 'trending' };
+      ADJUSTMENTS.forEach(function(a){ s.adj[a.k] = 0; });
+      return s;
+    }
+    function cloneSettings(s){
+      var out = defaultSettings();
+      if (!s) return out;
+      out.filterId = s.filterId || 'orig';
+      out.intensity = (typeof s.intensity === 'number') ? s.intensity : 100;
+      out.category = s.category || 'trending';
+      if (s.adj) ADJUSTMENTS.forEach(function(a){ out.adj[a.k] = s.adj[a.k] || 0; });
+      return out;
+    }
+    function snapshotSettings(){
+      return { filterId: state.filterId, intensity: state.intensity,
+               adj: Object.assign({}, state.adj), category: state.category };
+    }
+    function settingsEdited(s){
+      if (!s) return false;
+      if (s.filterId && s.filterId !== 'orig') return true;
+      if (typeof s.intensity === 'number' && s.intensity !== 100) return true;
+      if (s.adj) for (var i = 0; i < ADJUSTMENTS.length; i++) {
+        if ((s.adj[ADJUSTMENTS[i].k] || 0) !== 0) return true;
+      }
+      return false;
+    }
+    function getSessionPhoto(id){
+      if (!id) return null;
+      for (var i = 0; i < sessionPhotos.length; i++) if (sessionPhotos[i].id === id) return sessionPhotos[i];
+      return null;
+    }
+    function captureActivePhoto(){
+      var it = getSessionPhoto(activePhotoId);
+      if (it && state.img) it.settings = snapshotSettings();
+    }
+    function addSessionPhoto(kind, file, url, name, thumb, w, h){
+      if (sessionPhotos.length >= SESSION_LIMIT) {
+        toast('A session holds up to ' + SESSION_LIMIT + ' photos.');
+        return null;
+      }
+      var it = {
+        id: 'sp' + (++sessionSeq) + '_' + Date.now(),
+        kind: kind, file: file || null, url: url || null,
+        name: name || 'Photo', thumb: thumb || '',
+        srcW: w || 0, srcH: h || 0,
+        settings: defaultSettings()
+      };
+      sessionPhotos.push(it);
+      renderSessionGrid();
+      return it;
+    }
+    function makeSessionThumb(url, cb){
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var ts = fitSize(img.naturalWidth, img.naturalHeight, 360);
+          var c = document.createElement('canvas');
+          c.width = ts[0]; c.height = ts[1];
+          c.getContext('2d').drawImage(img, 0, 0, ts[0], ts[1]);
+          cb(c.toDataURL('image/jpeg', 0.82), img.naturalWidth, img.naturalHeight);
+        } catch (e) { cb('', img.naturalWidth || 0, img.naturalHeight || 0); }
+      };
+      img.onerror = function(){ cb('', 0, 0); };
+      img.src = url;
+    }
+    function renderSessionGrid(){
+      var wrap = $('sessionWrap');
+      if (!wrap) return;
+      wrap.hidden = sessionPhotos.length === 0;
+      $('sessionCount').textContent = sessionPhotos.length +
+        (sessionPhotos.length === 1 ? ' photo' : ' photos');
+      var grid = $('sessionGrid');
+      grid.innerHTML = '';
+      sessionPhotos.forEach(function(it){
+        var tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'stile' + (it.id === activePhotoId ? ' on' : '');
+        var img = document.createElement('img');
+        img.src = it.thumb || '';
+        img.alt = '';
+        tile.appendChild(img);
+        var badge = it.id === activePhotoId ? 'Open' :
+          (settingsEdited(it.settings) ? 'Edited' : '');
+        if (badge) {
+          var b = document.createElement('span');
+          b.className = 'sbadge'; b.textContent = badge;
+          tile.appendChild(b);
+        }
+        var rm = document.createElement('span');
+        rm.className = 'sremove'; rm.textContent = '\u2715';
+        rm.setAttribute('aria-label', 'Remove photo from session');
+        tile.appendChild(rm);
+        var nm = document.createElement('span');
+        nm.className = 'sname'; nm.textContent = it.name || 'Photo';
+        tile.appendChild(nm);
+        tile.addEventListener('click', function(e){
+          if (e.target && e.target.closest && e.target.closest('.sremove')) {
+            removeSessionPhoto(it.id);
+          } else {
+            activateSessionPhoto(it.id);
+          }
+        });
+        grid.appendChild(tile);
+      });
+      var nb = $('newBtn');
+      if (nb) nb.textContent = sessionPhotos.length > 1 ? 'Photos' : 'New photo';
+    }
+    function removeSessionPhoto(id){
+      var idx = -1;
+      for (var i = 0; i < sessionPhotos.length; i++) if (sessionPhotos[i].id === id) { idx = i; break; }
+      if (idx < 0) return;
+      var wasActive = id === activePhotoId;
+      sessionPhotos.splice(idx, 1);
+      if (wasActive) {
+        activePhotoId = null;
+        state.img = null; state.srcW = 0; state.srcH = 0;
+        showEmpty();
+      }
+      renderSessionGrid();
+      toast('Photo removed from this session.');
+    }
+    function activateSessionPhoto(id){
+      var it = getSessionPhoto(id);
+      if (!it) return;
+      if (id === activePhotoId && state.img) {
+        showEditor();
+        buildCatBar(); buildStrip();
+        if (catCtl) catCtl.reset();
+        renderPreview();
+        return;
+      }
+      captureActivePhoto();
+      activePhotoId = id;
+      restoreSet = cloneSettings(it.settings);
+      if (it.kind === 'file' && it.file) {
+        loadFile(it.file);
+      } else {
+        lastFile = null;
+        srcKind = it.kind;
+        if (it.kind === 'demo') demoRetried = false;
+        loadViaImg(it.url, false);
+      }
+      renderSessionGrid();
+    }
+    /* Add one or more picked, dropped or pasted files to the session.
+       When the editor is open the photos join quietly - the current
+       edit is never replaced. Otherwise the first new photo opens. */
+    function addPhotoFiles(files){
+      var list = Array.prototype.slice.call(files || []);
+      var images = [], rejected = 0;
+      list.forEach(function(f){
+        if (f && /^image\//.test(f.type || '')) images.push(f); else rejected++;
+      });
+      if (!images.length) {
+        if (rejected) toast('That file is not an image.');
+        return;
+      }
+      var room = SESSION_LIMIT - sessionPhotos.length;
+      if (room <= 0) { toast('A session holds up to ' + SESSION_LIMIT + ' photos.'); return; }
+      if (images.length > room) {
+        images = images.slice(0, room);
+        toast('Only the first ' + room + ' fit - a session holds up to ' + SESSION_LIMIT + ' photos.');
+      }
+      if (rejected) toast(rejected === 1 ?
+        'One file was skipped because it is not an image.' :
+        rejected + ' files were skipped because they are not images.');
+      captureActivePhoto();
+      var wasEditing = !$('editorView').hidden && !!state.img;
+      var firstItem = null, added = 0;
+      function processNext(idx){
+        if (idx >= images.length) {
+          renderSessionGrid();
+          if (!wasEditing && firstItem) activateSessionPhoto(firstItem.id);
+          else if (wasEditing && added) toast(added === 1 ?
+            'Photo added to your session.' :
+            'Added ' + added + ' photos to your session.');
+          return;
+        }
+        var file = images[idx];
+        var objUrl = URL.createObjectURL(file);
+        makeSessionThumb(objUrl, function(thumb, w, h){
+          URL.revokeObjectURL(objUrl);
+          var it = addSessionPhoto('file', file, null, file.name || 'Photo', thumb, w, h);
+          if (it) { added++; if (!firstItem) firstItem = it; }
+          processNext(idx + 1);
+        });
+      }
+      processNext(0);
     }
 
     function loadViaImg(url, revoke){
@@ -6658,25 +6918,59 @@
 
       $('pickGallery').addEventListener('click', function(){ $('fileGallery').click(); });
       $('pickCamera').addEventListener('click', function(){ $('fileCamera').click(); });
-      $('fileGallery').addEventListener('change', function(){ loadFile(this.files && this.files[0]); this.value = ''; });
-      $('fileCamera').addEventListener('change', function(){ loadFile(this.files && this.files[0]); this.value = ''; });
+      $('fileGallery').addEventListener('change', function(){ addPhotoFiles(this.files); this.value = ''; });
+      $('fileCamera').addEventListener('change', function(){ addPhotoFiles(this.files); this.value = ''; });
       $('demoImg').src = DEMO_URI;
-      $('demoBtn').addEventListener('click', function(){ lastFile = null; srcKind = 'demo'; demoRetried = false; loadViaImg(DEMO_URI, false); });
-
-      /* drag & drop */
-      var dz = $('dropzone');
-      window.addEventListener('dragenter', function(e){ e.preventDefault(); dz.classList.add('drag'); });
-      window.addEventListener('dragover', function(e){ e.preventDefault(); });
-      window.addEventListener('dragleave', function(e){ if (!e.relatedTarget) dz.classList.remove('drag'); });
-      window.addEventListener('drop', function(e){
-        e.preventDefault(); dz.classList.remove('drag');
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+      $('demoBtn').addEventListener('click', function(){
+        var existing = null;
+        sessionPhotos.forEach(function(it){ if (it.kind === 'demo') existing = it; });
+        if (existing) { activateSessionPhoto(existing.id); return; }
+        makeSessionThumb(DEMO_URI, function(thumb, w, h){
+          var it = addSessionPhoto('demo', null, DEMO_URI, 'Demo photo', thumb, w, h);
+          if (it) activateSessionPhoto(it.id);
+        });
       });
+
+      /* drag & drop (polished in v3.4): full page overlay while
+         dragging files, multiple files accepted, and a drop while
+         editing joins the session instead of replacing the photo
+         being edited. */
+      var dz = $('dropzone');
+      var dragDepth = 0;
+      function dragHasFiles(e){
+        var t = e.dataTransfer && e.dataTransfer.types;
+        if (!t) return false;
+        for (var i = 0; i < t.length; i++) if (t[i] === 'Files') return true;
+        return false;
+      }
+      function dragUi(on){
+        dz.classList.toggle('drag', on);
+        $('dropOverlay').hidden = !on;
+      }
+      window.addEventListener('dragenter', function(e){
+        if (!dragHasFiles(e)) return;
+        e.preventDefault();
+        dragDepth++;
+        dragUi(true);
+      });
+      window.addEventListener('dragover', function(e){ e.preventDefault(); });
+      window.addEventListener('dragleave', function(e){
+        if (!dragHasFiles(e)) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dragUi(false);
+      });
+      window.addEventListener('drop', function(e){
+        e.preventDefault();
+        dragDepth = 0;
+        dragUi(false);
+        if (e.dataTransfer && e.dataTransfer.files) addPhotoFiles(e.dataTransfer.files);
+      });
+      window.addEventListener('dragend', function(){ dragDepth = 0; dragUi(false); });
       /* paste */
       window.addEventListener('paste', function(e){
         var items = (e.clipboardData || {}).items || [];
         for (var i = 0; i < items.length; i++) {
-          if (/^image\//.test(items[i].type)) { loadFile(items[i].getAsFile()); break; }
+          if (/^image\//.test(items[i].type)) { addPhotoFiles([items[i].getAsFile()]); break; }
         }
       });
 
@@ -6690,8 +6984,8 @@
           renderPreview();
         } else if (pendingStashUrl) {
           var u = pendingStashUrl; pendingStashUrl = null;
-          srcKind = 'stash';
-          loadViaImg(u, false);
+          var stashItem = addSessionPhoto('stash', null, u, 'Resumed photo', u, 0, 0);
+          if (stashItem) activateSessionPhoto(stashItem.id);
         }
       });
 
@@ -6703,6 +6997,7 @@
         if (!state.img) return;
         guardArmed = false;
         if (!$('editorView').hidden) {
+          captureActivePhoto();
           showEmpty();
           toast('Your photo is still here — tap "Still editing a photo" to continue.');
         }
@@ -6723,7 +7018,7 @@
       } catch (e) {}
 
       /* header */
-      $('newBtn').addEventListener('click', showEmpty);
+      $('newBtn').addEventListener('click', function(){ captureActivePhoto(); showEmpty(); });
       $('resetBtn').addEventListener('click', function(){
         state.intensity = 100; $('intensity').value = 100;
         ADJUSTMENTS.forEach(function(a){ setAdj(a.k, 0); });
