@@ -67,6 +67,11 @@ button{font:inherit;cursor:pointer}
 .mini.active{background:var(--as);border-color:var(--a);color:var(--ah)}
 .subtotal-line{display:flex;justify-content:space-between;margin-top:12px;font-size:16px}
 .money-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tax-row{display:flex;gap:8px}
+.tax-row input{flex:1;min-width:0}
+.icon-btn{flex:none;width:48px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--s2);color:var(--ink);font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.zip-row{display:flex;gap:8px;margin-top:12px}
+.zip-row input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--s);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px}
 .split-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .split-row:last-child{border-bottom:0}
 .split-row .who{color:var(--muted);font-size:14px}
@@ -142,9 +147,12 @@ button{font:inherit;cursor:pointer}
 </div>
 <div class="panel"><h3>Items</h3><div id="items" class="items"></div><div class="subtotal-line"><span>Subtotal</span><strong>$51.11</strong></div><p class="help" style="margin-top:6px">Use the price printed on the bill for each item, before tax and tip.</p></div>
 <div class="panel"><div class="money-row">
-<div class="field" style="margin:0"><label for="tax">Tax</label><input id="tax" type="number" step=".01" value="0.68"></div>
+<div class="field" style="margin:0"><label for="tax">Tax</label><div class="tax-row"><input id="tax" type="number" step=".01" value="0.68"><button class="icon-btn" id="taxMode" type="button" title="Switch tax between dollars and percent">$</button><button class="icon-btn" id="taxPin" type="button" title="Use my location for the tax rate"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></button></div></div>
 <div class="field" style="margin:0"><label for="tip">Tip</label><input id="tip" type="number" step=".01" value="0"></div>
-</div></div>
+</div>
+<div id="zipRow" class="zip-row" hidden><input id="zip" inputmode="numeric" placeholder="ZIP code" value="85742"><button class="secondary" id="zipUse" type="button">Use ZIP</button></div>
+<p class="help" id="taxNote" style="margin-top:8px" hidden></p>
+</div>
 <div class="panel"><h3>Your split</h3><div id="split"></div></div>
 <button class="primary" id="saveBtn" type="button">Save receipt</button>
 <div class="back-row"><button class="linkish" data-back="2" type="button">Back</button></div>
@@ -227,7 +235,7 @@ function renderItems(){
 function renderSplit(){
   var names=sharers(); if(!names.length)names=['Arvin'];
   var payer=$('payer').value;
-  var sub=51.11, tax=parseFloat($('tax').value)||0, tip=parseFloat($('tip').value)||0;
+  var sub=51.11, tax=taxDollars(), tip=parseFloat($('tip').value)||0;
   var total=sub+tax+tip;
   var share={}; names.forEach(function(n){share[n]=0});
   if(!share.hasOwnProperty(payer))share[payer]=0;
@@ -303,6 +311,35 @@ $('saveBtn').onclick=function(){
   $('popTitle').textContent='Sample only';
   $('popText').textContent='In the live app this tap saves the receipt to the pool. Nothing was saved here.';
   $('popBack').hidden=false;
+};
+var taxIsPct=false;
+function taxDollars(){
+  var v=parseFloat($('tax').value)||0;
+  return taxIsPct? Math.round(51.11*v)/100 : v;
+}
+$('taxMode').onclick=function(){
+  var cur=taxDollars();
+  taxIsPct=!taxIsPct;
+  $('taxMode').textContent=taxIsPct?'%':'$';
+  $('tax').value=taxIsPct? (51.11>0? Math.round(cur/51.11*10000)/100 : 0) : Math.round(cur*100)/100;
+  renderSplit();
+};
+$('taxPin').onclick=function(){
+  $('zipRow').hidden=false;
+  var note=$('taxNote'); note.hidden=false;
+  note.textContent='In the live app the pin reads your location first and falls back to ZIP. This sample uses Marana 85742 at 8.6 percent.';
+};
+$('zipUse').onclick=function(){
+  var z=($('zip').value||'').trim();
+  var rates={'85742':8.6,'85711':8.7};
+  var note=$('taxNote'); note.hidden=false;
+  if(rates[z]){
+    taxIsPct=true; $('taxMode').textContent='%'; $('tax').value=rates[z];
+    note.textContent='Tax set from ZIP '+z+' at '+rates[z]+' percent.';
+  } else {
+    note.textContent='The live app looks the rate up for any ZIP. This sample carries 85742 and 85711.';
+  }
+  renderSplit();
 };
 $('tax').addEventListener('input',renderSplit);
 $('tip').addEventListener('input',renderSplit);
