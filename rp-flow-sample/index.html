@@ -30,6 +30,13 @@ button{font:inherit;cursor:pointer}
 .photo-actions{display:flex;gap:8px}
 .ic{width:20px;height:20px;flex:none}
 .scanwrap{position:relative;margin-top:12px}
+.strip{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tile{width:64px;height:84px;border:1px solid var(--line);border-radius:8px;background:var(--s2);overflow:hidden;position:relative;flex:none}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .mini-receipt{font-family:ui-monospace,Menlo,monospace;font-size:6px;line-height:1.7;padding:6px;color:#333;background:#fff;height:100%}
+.tile .pg{position:absolute;left:0;right:0;bottom:0;background:#262019cc;color:#fff7ea;font-size:10px;font-weight:700;text-align:center;padding:2px 0}
+.scan-actions{display:flex;gap:8px;margin-top:12px}
+.scan-actions .secondary{flex:1}
 .preview{width:100%;max-height:340px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--s2);display:block}
 .fake-receipt{margin-top:12px;background:#fff;color:#333;border:1px solid var(--line);border-radius:6px;padding:20px 18px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.9;box-shadow:var(--shadow)}
 .fake-receipt .store{text-align:center;font-weight:700;font-size:16px;letter-spacing:.14em}
@@ -119,6 +126,9 @@ button{font:inherit;cursor:pointer}
 </div>
 <div id="scanFx" class="scanfx" hidden></div>
 </div>
+<div id="pageStrip" class="strip" hidden></div>
+<div id="scanActions" class="scan-actions" hidden><button class="secondary" id="addPageBtn" type="button">Add page</button><button class="secondary" id="scanBtn" type="button">Scan receipt</button></div>
+<input id="addPageFile" type="file" accept="image/*" hidden>
 <div id="progress" class="progress" hidden><div class="bar"><div id="fill" class="fill"></div></div><small id="progressText">Preparing scanner</small></div>
 <div class="done-row" id="step1Done" hidden><button class="primary" id="done1" type="button">DONE</button></div>
 </div>
@@ -282,17 +292,39 @@ function startScan(){
   }
   tick();
 }
+var pages=0;
+function addTile(src,isReceipt){
+  pages++;
+  var strip=$('pageStrip'); strip.hidden=false;
+  var t=document.createElement('div'); t.className='tile';
+  if(isReceipt){ t.innerHTML='<div class="mini-receipt">WALMART<br>GV MILK 3.48<br>EGGS 4.24<br>TOTAL 51.79</div>'; }
+  else{ var im=document.createElement('img'); im.src=src; im.alt='Receipt page '+pages; t.appendChild(im); }
+  var pg=document.createElement('div'); pg.className='pg'; pg.textContent='Page '+pages;
+  t.appendChild(pg); strip.appendChild(t);
+  if(pages>=3){ $('addPageBtn').hidden=true; }
+}
+function readyToScan(){ $('scanActions').hidden=false; }
 function onPhoto(input){
   var f=input.files&&input.files[0]; if(!f) return;
   $('fakeReceipt').hidden=true;
-  var img=$('photoPreview'); img.src=URL.createObjectURL(f); img.hidden=false;
-  setTimeout(startScan,500);
+  var url=URL.createObjectURL(f);
+  var img=$('photoPreview'); img.src=url; img.hidden=false;
+  addTile(url,false); readyToScan();
 }
 $('camera').addEventListener('change',function(){onPhoto(this)});
 $('photo').addEventListener('change',function(){onPhoto(this)});
 $('demoBtn').onclick=function(){
-  $('photoPreview').hidden=true; $('fakeReceipt').hidden=false; startScan();
+  $('photoPreview').hidden=true; $('fakeReceipt').hidden=false; addTile('',true); readyToScan();
 };
+$('addPageBtn').onclick=function(){
+  if($('fakeReceipt').hidden){ $('addPageFile').click(); }
+  else{ addTile('',true); }
+};
+$('addPageFile').addEventListener('change',function(){
+  var f=this.files&&this.files[0]; if(!f) return;
+  addTile(URL.createObjectURL(f),false);
+});
+$('scanBtn').onclick=function(){ $('scanActions').hidden=true; startScan(); };
 $('manualBtn').onclick=function(){ goStep(2); };
 $('done1').onclick=function(){ goStep(2); };
 $('done2').onclick=function(){ buildItemSharers(); renderItems(); renderSplit(); goStep(3); };
@@ -301,7 +333,8 @@ $('popDone').onclick=function(){
   $('popBack').hidden=true;
   if(popMode==='scan'){ goStep(2); }
   else{
-    scanned=false; $('fakeReceipt').hidden=true; $('photoPreview').hidden=true; $('step1Done').hidden=true;
+    scanned=false; pages=0; $('fakeReceipt').hidden=true; $('photoPreview').hidden=true; $('step1Done').hidden=true;
+    $('pageStrip').hidden=true; $('pageStrip').innerHTML=''; $('scanActions').hidden=true; $('addPageBtn').hidden=false;
     goStep(1);
   }
 };
