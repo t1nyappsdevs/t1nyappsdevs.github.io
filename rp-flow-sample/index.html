@@ -250,7 +250,7 @@ function renderItems(){
     var nm=document.createElement('input'); nm.className='nm'; nm.value=it[0]; nm.placeholder='Item name'; nm.setAttribute('aria-label','Item name');
     nm.onchange=function(){ it[0]=nm.value; };
     var pr=document.createElement('input'); pr.className='pr'; pr.type='number'; pr.step='.01'; pr.value=it[1]; pr.setAttribute('aria-label','Item price');
-    pr.onchange=function(){ it[1]=parseFloat(pr.value)||0; $('subTotal').textContent=money(subtotal()); renderSplit(); };
+    pr.oninput=function(){ it[1]=parseFloat(pr.value)||0; $('subTotal').textContent=money(subtotal()); renderSplit(); };
     var rm=document.createElement('button'); rm.type='button'; rm.className='rm'; rm.textContent='×'; rm.title='Remove item';
     rm.onclick=function(){ ITEMS.splice(idx,1); itemSharers.splice(idx,1); renderItems(); renderSplit(); };
     row.appendChild(nm); row.appendChild(pr); row.appendChild(rm);
