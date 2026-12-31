@@ -256,7 +256,10 @@ $('done2').onclick=function(){ renderItems(); renderSplit(); goStep(3); };
 $('popDone').onclick=function(){
   $('popBack').hidden=true;
   if(popMode==='scan'){ goStep(2); }
-  else{ goStep(1); }
+  else{
+    scanned=false; $('fakeReceipt').hidden=true; $('photoPreview').hidden=true; $('step1Done').hidden=true;
+    goStep(1);
+  }
 };
 document.querySelectorAll('[data-back]').forEach(function(b){ b.onclick=function(){ goStep(+b.getAttribute('data-back')); }; });
 $('saveBtn').onclick=function(){
