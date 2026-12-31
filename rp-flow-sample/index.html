@@ -62,6 +62,9 @@ button{font:inherit;cursor:pointer}
 .item-name{flex:1;min-width:0}
 .item-price{font-weight:700;white-space:nowrap}
 .item-shares{color:var(--muted);font-size:14px;white-space:nowrap}
+.item-pick{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.mini{min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--s);color:var(--muted);font-size:13px;font-weight:700}
+.mini.active{background:var(--as);border-color:var(--a);color:var(--ah)}
 .subtotal-line{display:flex;justify-content:space-between;margin-top:12px;font-size:16px}
 .money-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .split-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -196,26 +199,58 @@ function renderChips(){
   $('pcount').textContent=count+' of 10';
 }
 function sharers(){return PEOPLE.filter(function(n){return picked[n]})}
+var itemSharers=[];
+function buildItemSharers(){
+  var base=sharers(); if(!base.length)base=['Arvin'];
+  itemSharers=ITEMS.map(function(){var s={}; base.forEach(function(n){s[n]=true}); return s;});
+}
 function renderItems(){
   var box=$('items'); box.innerHTML='';
-  ITEMS.forEach(function(it){
+  var base=sharers(); if(!base.length)base=['Arvin'];
+  ITEMS.forEach(function(it,idx){
     var row=document.createElement('div'); row.className='item-row';
     var a=document.createElement('span'); a.className='item-name'; a.textContent=it[0];
-    var b=document.createElement('span'); b.className='item-shares'; b.textContent='shared by '+Math.max(sharers().length,1);
     var c=document.createElement('span'); c.className='item-price'; c.textContent=money(it[1]);
-    row.appendChild(a); row.appendChild(b); row.appendChild(c);
+    row.appendChild(a); row.appendChild(c);
     box.appendChild(row);
+    var pick=document.createElement('div'); pick.className='item-pick';
+    base.forEach(function(n){
+      var b=document.createElement('button'); b.type='button';
+      b.className='mini'+(itemSharers[idx]&&itemSharers[idx][n]?' active':'');
+      b.textContent=n;
+      b.onclick=function(){ itemSharers[idx][n]=!itemSharers[idx][n]; renderItems(); renderSplit(); };
+      pick.appendChild(b);
+    });
+    box.appendChild(pick);
   });
 }
 function renderSplit(){
   var names=sharers(); if(!names.length)names=['Arvin'];
+  var payer=$('payer').value;
   var sub=51.11, tax=parseFloat($('tax').value)||0, tip=parseFloat($('tip').value)||0;
-  var total=sub+tax+tip, each=total/names.length;
-  var rows='', assigned=0;
-  names.forEach(function(n,i){
-    var amt=i===names.length-1? total-assigned : Math.round(each*100)/100;
-    assigned+=amt;
-    rows+='<div class="split-row"><span>'+n+(n==='Arvin'?' <span class="who">paid '+money(total)+'</span>':'')+'</span><strong>'+money(amt)+'</strong></div>';
+  var total=sub+tax+tip;
+  var share={}; names.forEach(function(n){share[n]=0});
+  if(!share.hasOwnProperty(payer))share[payer]=0;
+  ITEMS.forEach(function(it,idx){
+    var who=names.filter(function(n){return itemSharers[idx]&&itemSharers[idx][n]});
+    if(!who.length)who=[payer];
+    var each=it[1]/who.length;
+    who.forEach(function(n){share[n]+=each});
+  });
+  var cents={}, assigned=0, keys=Object.keys(share);
+  keys.forEach(function(n,i){
+    var amt;
+    if(i===keys.length-1){ amt=Math.round((total-assigned)*100)/100; }
+    else{
+      var frac=sub>0?share[n]/sub:0;
+      amt=Math.round((share[n]+tax*frac+tip*frac)*100)/100;
+      assigned+=amt;
+    }
+    cents[n]=amt;
+  });
+  var rows='';
+  keys.forEach(function(n){
+    rows+='<div class="split-row"><span>'+n+(n===payer?' <span class="who">paid '+money(total)+'</span>':'')+'</span><strong>'+money(cents[n])+'</strong></div>';
   });
   $('split').innerHTML=rows;
 }
@@ -252,7 +287,8 @@ $('demoBtn').onclick=function(){
 };
 $('manualBtn').onclick=function(){ goStep(2); };
 $('done1').onclick=function(){ goStep(2); };
-$('done2').onclick=function(){ renderItems(); renderSplit(); goStep(3); };
+$('done2').onclick=function(){ buildItemSharers(); renderItems(); renderSplit(); goStep(3); };
+$('payer').addEventListener('change',renderSplit);
 $('popDone').onclick=function(){
   $('popBack').hidden=true;
   if(popMode==='scan'){ goStep(2); }
@@ -285,7 +321,7 @@ $('backToScan').onclick=function(){
   document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x.textContent==='Scan')});
   goStep(1);
 };
-renderChips(); renderItems(); renderSplit();
+renderChips(); buildItemSharers(); renderItems(); renderSplit();
 </script>
 </body>
 </html>
