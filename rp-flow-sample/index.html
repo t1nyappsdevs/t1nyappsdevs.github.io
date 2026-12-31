@@ -72,6 +72,23 @@ button{font:inherit;cursor:pointer}
 .item-pick{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
 .mini{min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--s);color:var(--muted);font-size:13px;font-weight:700}
 .mini.active{background:var(--as);border-color:var(--a);color:var(--ah)}
+.item-edit{display:flex;gap:8px;align-items:center}
+.item-edit .nm{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--s);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+.item-edit .pr{width:96px;font:inherit;color:var(--ink);background:var(--s);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+.item-edit .rm{flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--s2);color:var(--bad);font-weight:700;cursor:pointer}
+.taxck{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px;font-weight:700;margin-left:auto}
+.taxck input{width:20px;height:20px;accent-color:var(--a)}
+.qa-row{display:flex;gap:8px;margin-top:12px}
+.qa-row input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--s);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px}
+.cal-wrap{position:relative}
+.cal-pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;background:var(--s);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
+.cal-head button{border:1px solid var(--line);background:var(--s2);border-radius:8px;width:36px;height:36px;cursor:pointer;color:var(--ink);font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-grid .dow{color:var(--muted);font-size:12px;font-weight:700;padding:4px 0}
+.cal-grid .day{border:0;background:none;color:var(--ink);font:inherit;padding:8px 0;border-radius:8px;cursor:pointer}
+.cal-grid .day:hover{background:var(--s2)}
+.cal-grid .day.sel{background:var(--as);color:var(--ah);font-weight:700}
 .subtotal-line{display:flex;justify-content:space-between;margin-top:12px;font-size:16px}
 .money-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tax-row{display:flex;gap:8px}
@@ -139,6 +156,7 @@ button{font:inherit;cursor:pointer}
 <div class="panel">
 <div class="participant-head"><span class="label">Participants</span><span id="pcount" class="count">4 of 10</span></div>
 <div id="participantChips" class="chips"></div>
+<div class="qa-row"><input id="qaName" placeholder="Add a name" autocomplete="off"><button class="secondary" id="qaAdd" type="button">Add</button></div>
 <p class="help" style="margin-top:12px">Pick everyone sharing this receipt. Anything left unpicked on an item falls to the person who paid.</p>
 <div class="done-row"><button class="primary" id="done2" type="button">DONE</button></div>
 <div class="back-row"><button class="linkish" data-back="1" type="button">Back</button></div>
@@ -149,13 +167,13 @@ button{font:inherit;cursor:pointer}
 <div class="panel">
 <div class="grid2">
 <div class="field"><label for="place">Receipt or Bill name</label><input id="place" value="Walmart"></div>
-<div class="field"><label for="date">Date</label><input id="date" value="09/27/2026"></div>
+<div class="field"><label for="date">Date</label><div class="cal-wrap"><div class="tax-row"><input id="date" value="09/27/2026"><button class="icon-btn" id="calBtn" type="button" title="Pick a date from the calendar"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></div><div id="calPop" class="cal-pop" hidden></div></div></div>
 </div>
-<div class="field"><span class="label">Category</span><div class="chips" style="margin-top:6px"><button class="chip active" type="button">Groceries</button><button class="chip" type="button">Dine Out</button><button class="chip" type="button">Shopping</button><button class="chip" type="button">Other</button></div></div>
+<div class="field"><span class="label">Category</span><div class="chips" id="catChips" style="margin-top:6px"><button class="chip cat-chip active" type="button">Groceries</button><button class="chip cat-chip" type="button">Dine Out</button><button class="chip cat-chip" type="button">Utilities</button><button class="chip cat-chip" type="button">Shopping</button><button class="chip cat-chip" type="button">Pharmacy</button><button class="chip cat-chip" type="button">Gas and Auto</button><button class="chip cat-chip" type="button">Other</button></div></div>
 <div class="field"><label for="payer">Paid by</label><select id="payer"><option selected>Arvin</option><option>Steve</option><option>Belle</option><option>Nanay</option><option>Kenneth</option><option>Aira</option><option>Lauren</option></select></div>
 <div class="field" style="margin:0"><label for="note">Note <span class="help">optional</span></label><textarea id="note" rows="2" placeholder="Dinner, birthday, takeout"></textarea></div>
 </div>
-<div class="panel"><h3>Items</h3><div id="items" class="items"></div><div class="subtotal-line"><span>Subtotal</span><strong>$51.11</strong></div><p class="help" style="margin-top:6px">Use the price printed on the bill for each item, before tax and tip.</p></div>
+<div class="panel"><h3>Items</h3><div id="items" class="items"></div><button class="secondary" id="addItemBtn" type="button" style="width:100%;margin-top:8px">Add item</button><div class="subtotal-line"><span>Subtotal</span><strong id="subTotal">$51.11</strong></div><p class="help" style="margin-top:6px">Use the price printed on the bill for each item, before tax and tip.</p></div>
 <div class="panel"><div class="money-row">
 <div class="field" style="margin:0"><label for="tax">Tax</label><div class="tax-row"><input id="tax" type="number" step=".01" value="0.68"><button class="icon-btn" id="taxMode" type="button" title="Switch tax between dollars and percent">$</button><button class="icon-btn" id="taxPin" type="button" title="Use my location for the tax rate"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></button></div></div>
 <div class="field" style="margin:0"><label for="tip">Tip</label><input id="tip" type="number" step=".01" value="0"></div>
@@ -191,7 +209,9 @@ button{font:inherit;cursor:pointer}
 <script>
 var PEOPLE=['Arvin','Aira','Steve','Belle','Kenneth','Nanay','Lauren'];
 var picked={Arvin:true,Steve:true,Belle:true,Nanay:true};
-var ITEMS=[['Great Value Milk 1 gal',3.48],['Eggs 18 ct',4.24],['Chicken Breast',9.87],['Rice 5 lb',3.24],['Bananas',2.68],['Bread',1.24],['Cheese Slices',2.28],['Ground Beef',6.97],['Orange Juice',3.68],['Paper Towels',5.98],['Gum',0.97],['Laundry Detergent',6.48]];
+var ITEMS=[['Great Value Milk 1 gal',3.48,true],['Eggs 18 ct',4.24,true],['Chicken Breast',9.87,true],['Rice 5 lb',3.24,true],['Bananas',2.68,true],['Bread',1.24,true],['Cheese Slices',2.28,true],['Ground Beef',6.97,true],['Orange Juice',3.68,true],['Paper Towels',5.98,true],['Gum',0.97,true],['Laundry Detergent',6.48,true]];
+function subtotal(){ return ITEMS.reduce(function(s,it){return s+(+it[1]||0)},0); }
+function taxedSubtotal(){ return ITEMS.reduce(function(s,it){return s+(it[2]?(+it[1]||0):0)},0); }
 function $(id){return document.getElementById(id)}
 function money(n){return '$'+n.toFixed(2)}
 var lastStep=1;
@@ -226,10 +246,14 @@ function renderItems(){
   var box=$('items'); box.innerHTML='';
   var base=sharers(); if(!base.length)base=['Arvin'];
   ITEMS.forEach(function(it,idx){
-    var row=document.createElement('div'); row.className='item-row';
-    var a=document.createElement('span'); a.className='item-name'; a.textContent=it[0];
-    var c=document.createElement('span'); c.className='item-price'; c.textContent=money(it[1]);
-    row.appendChild(a); row.appendChild(c);
+    var row=document.createElement('div'); row.className='item-edit';
+    var nm=document.createElement('input'); nm.className='nm'; nm.value=it[0]; nm.placeholder='Item name'; nm.setAttribute('aria-label','Item name');
+    nm.onchange=function(){ it[0]=nm.value; };
+    var pr=document.createElement('input'); pr.className='pr'; pr.type='number'; pr.step='.01'; pr.value=it[1]; pr.setAttribute('aria-label','Item price');
+    pr.onchange=function(){ it[1]=parseFloat(pr.value)||0; $('subTotal').textContent=money(subtotal()); renderSplit(); };
+    var rm=document.createElement('button'); rm.type='button'; rm.className='rm'; rm.textContent='×'; rm.title='Remove item';
+    rm.onclick=function(){ ITEMS.splice(idx,1); itemSharers.splice(idx,1); renderItems(); renderSplit(); };
+    row.appendChild(nm); row.appendChild(pr); row.appendChild(rm);
     box.appendChild(row);
     var pick=document.createElement('div'); pick.className='item-pick';
     base.forEach(function(n){
@@ -239,29 +263,39 @@ function renderItems(){
       b.onclick=function(){ itemSharers[idx][n]=!itemSharers[idx][n]; renderItems(); renderSplit(); };
       pick.appendChild(b);
     });
+    var ck=document.createElement('label'); ck.className='taxck';
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!it[2];
+    cb.onchange=function(){ it[2]=cb.checked; renderSplit(); };
+    var tx=document.createElement('span'); tx.textContent='Tax';
+    ck.appendChild(cb); ck.appendChild(tx);
+    pick.appendChild(ck);
     box.appendChild(pick);
   });
+  $('subTotal').textContent=money(subtotal());
 }
 function renderSplit(){
   var names=sharers(); if(!names.length)names=['Arvin'];
   var payer=$('payer').value;
-  var sub=51.11, tax=taxDollars(), tip=parseFloat($('tip').value)||0;
+  var sub=subtotal(), tax=taxDollars(), tip=parseFloat($('tip').value)||0;
   var total=sub+tax+tip;
-  var share={}; names.forEach(function(n){share[n]=0});
-  if(!share.hasOwnProperty(payer))share[payer]=0;
+  var share={}, shareTaxed={};
+  names.forEach(function(n){share[n]=0; shareTaxed[n]=0});
+  if(!share.hasOwnProperty(payer)){share[payer]=0; shareTaxed[payer]=0;}
   ITEMS.forEach(function(it,idx){
     var who=names.filter(function(n){return itemSharers[idx]&&itemSharers[idx][n]});
     if(!who.length)who=[payer];
-    var each=it[1]/who.length;
-    who.forEach(function(n){share[n]+=each});
+    var each=(+it[1]||0)/who.length;
+    who.forEach(function(n){ share[n]+=each; if(it[2])shareTaxed[n]+=each; });
   });
+  var taxedBase=taxedSubtotal();
   var cents={}, assigned=0, keys=Object.keys(share);
   keys.forEach(function(n,i){
     var amt;
     if(i===keys.length-1){ amt=Math.round((total-assigned)*100)/100; }
     else{
-      var frac=sub>0?share[n]/sub:0;
-      amt=Math.round((share[n]+tax*frac+tip*frac)*100)/100;
+      var fAll=sub>0?share[n]/sub:0;
+      var fTax=taxedBase>0?shareTaxed[n]/taxedBase:fAll;
+      amt=Math.round((share[n]+tax*fTax+tip*fAll)*100)/100;
       assigned+=amt;
     }
     cents[n]=amt;
@@ -339,6 +373,53 @@ $('popDone').onclick=function(){
   }
 };
 document.querySelectorAll('[data-back]').forEach(function(b){ b.onclick=function(){ goStep(+b.getAttribute('data-back')); }; });
+$('addItemBtn').onclick=function(){
+  ITEMS.push(['',0,true]);
+  var s={}; sharers().forEach(function(n){s[n]=true}); if(!Object.keys(s).length)s.Arvin=true;
+  itemSharers.push(s);
+  renderItems(); renderSplit();
+};
+$('qaAdd').onclick=function(){
+  var v=($('qaName').value||'').trim(); if(!v)return;
+  if(PEOPLE.indexOf(v)<0){
+    PEOPLE.push(v);
+    var opt=document.createElement('option'); opt.textContent=v; $('payer').appendChild(opt);
+  }
+  picked[v]=true; $('qaName').value='';
+  renderChips();
+};
+document.querySelectorAll('.cat-chip').forEach(function(ch){
+  ch.onclick=function(){
+    document.querySelectorAll('.cat-chip').forEach(function(x){x.classList.remove('active')});
+    ch.classList.add('active');
+  };
+});
+var calCur={y:2026,m:8};
+function renderCal(){
+  var pop=$('calPop');
+  var first=new Date(calCur.y,calCur.m,1);
+  var startDay=first.getDay(), days=new Date(calCur.y,calCur.m+1,0).getDate();
+  var names=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var h='<div class="cal-head"><button type="button" id="calPrev">‹</button><span>'+names[calCur.m]+' '+calCur.y+'</span><button type="button" id="calNext">›</button></div><div class="cal-grid">';
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(function(d){ h+='<span class="dow">'+d+'</span>'; });
+  for(var i=0;i<startDay;i++)h+='<span></span>';
+  for(var d=1;d<=days;d++)h+='<button type="button" class="day" data-day="'+d+'">'+d+'</button>';
+  h+='</div>';
+  pop.innerHTML=h;
+  $('calPrev').onclick=function(){ calCur.m--; if(calCur.m<0){calCur.m=11;calCur.y--;} renderCal(); };
+  $('calNext').onclick=function(){ calCur.m++; if(calCur.m>11){calCur.m=0;calCur.y++;} renderCal(); };
+  pop.querySelectorAll('.day').forEach(function(b){
+    b.onclick=function(){
+      var mm=('0'+(calCur.m+1)).slice(-2), dd=('0'+b.getAttribute('data-day')).slice(-2);
+      $('date').value=mm+'/'+dd+'/'+calCur.y;
+      pop.hidden=true;
+    };
+  });
+}
+$('calBtn').onclick=function(){
+  var pop=$('calPop');
+  if(pop.hidden){ renderCal(); pop.hidden=false; } else { pop.hidden=true; }
+};
 $('saveBtn').onclick=function(){
   popMode='saved';
   $('popTitle').textContent='Sample only';
@@ -348,13 +429,14 @@ $('saveBtn').onclick=function(){
 var taxIsPct=false;
 function taxDollars(){
   var v=parseFloat($('tax').value)||0;
-  return taxIsPct? Math.round(51.11*v)/100 : v;
+  return taxIsPct? Math.round(taxedSubtotal()*v)/100 : v;
 }
 $('taxMode').onclick=function(){
   var cur=taxDollars();
   taxIsPct=!taxIsPct;
   $('taxMode').textContent=taxIsPct?'%':'$';
-  $('tax').value=taxIsPct? (51.11>0? Math.round(cur/51.11*10000)/100 : 0) : Math.round(cur*100)/100;
+  var base=taxedSubtotal();
+  $('tax').value=taxIsPct? (base>0? Math.round(cur/base*10000)/100 : 0) : Math.round(cur*100)/100;
   renderSplit();
 };
 $('taxPin').onclick=function(){
