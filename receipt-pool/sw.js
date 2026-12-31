@@ -1,7 +1,7 @@
 /* Receipt Pool shell worker: keeps the app page itself ready offline.
    It only ever touches this folder. The data service and every other
    origin pass straight through. */
-var CACHE = 'rp-shell-v88';
+var CACHE = 'rp-shell-v89';
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(['./', './index.html', './manifest.webmanifest']); }));
