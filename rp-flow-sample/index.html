@@ -199,10 +199,10 @@ function renderItems(){
   var box=$('items'); box.innerHTML='';
   ITEMS.forEach(function(it){
     var row=document.createElement('div'); row.className='item-row';
-    row.innerHTML='<span class="item-name"></span><span class="item-shares"></span><span class="item-price"></span>';
-    row.children[0].textContent=it[0];
-    row.children[1].textContent='shared by '+Math.max(sharers().length,1);
-    row.children[2].textContent=money(it[1]);
+    var a=document.createElement('span'); a.className='item-name'; a.textContent=it[0];
+    var b=document.createElement('span'); b.className='item-shares'; b.textContent='shared by '+Math.max(sharers().length,1);
+    var c=document.createElement('span'); c.className='item-price'; c.textContent=money(it[1]);
+    row.appendChild(a); row.appendChild(b); row.appendChild(c);
     box.appendChild(row);
   });
 }
