@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saving receipt animations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fef9f0;--s:#ffffff;--s2:#f6efe2;--ink:#2a2118;--muted:#6a5d4d;--line:#e8ddc9;--a:#e8821e;--ah:#9c4f08;--as:#fdebd4;--good:#14734b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif;line-height:1.5;padding:24px 16px 64px}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-size:28px;margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 24px}
+.panel{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:20px 16px;margin-bottom:20px}
+.p-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.p-num{width:30px;height:30px;flex:none;border-radius:50%;background:var(--as);color:var(--ah);font-weight:700;display:flex;align-items:center;justify-content:center}
+.p-head h2{font-size:20px;margin:0}
+.p-desc{color:var(--muted);font-size:14px;margin:0 0 16px}
+.stage{background:var(--s2);border-radius:16px;padding:24px 16px 20px;display:flex;flex-direction:column;align-items:center;gap:16px;min-height:230px;justify-content:center}
+.save-btn{min-height:50px;border:0;border-radius:10px;padding:11px 22px;font:inherit;font-weight:700;font-size:16px;background:var(--a);color:#2a2118;cursor:pointer}
+.save-btn:disabled{opacity:.55;cursor:default}
+.status{font-weight:700;font-size:16px;min-height:24px;display:flex;align-items:center;gap:6px}
+.dots i{font-style:normal;animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,60%,100%{opacity:.15}30%{opacity:1}}
+.bar{width:100%;max-width:320px;height:10px;background:#e9dfca;border-radius:99px;overflow:hidden}
+.bar .fill{height:100%;width:0;background:var(--a);border-radius:99px}
+.bar.go .fill{transition:width 2s cubic-bezier(.25,.7,.3,1);width:100%}
+.bar.done .fill{background:var(--good)}
+/* option 1 deposit safe */
+#rc1{transform-box:fill-box;transform-origin:50% 100%}
+.saving #rc1{animation:deposit 1.15s ease-in forwards}
+@keyframes deposit{0%{transform:translateY(0) scaleY(1);opacity:1}70%{transform:translateY(30px) scaleY(.55);opacity:1}100%{transform:translateY(40px) scaleY(.12);opacity:0}}
+#dial1{transform-box:fill-box;transform-origin:center}
+.saving #dial1{animation:lockspin 0.7s cubic-bezier(.3,.7,.4,1) 1.15s forwards}
+@keyframes lockspin{from{transform:rotate(0)}to{transform:rotate(300deg)}}
+#safe1{transform-box:fill-box;transform-origin:center}
+.done #safe1{animation:clunk .35s ease-out}
+@keyframes clunk{0%{transform:scale(1)}35%{transform:scale(.965)}100%{transform:scale(1)}}
+#badge1{transform-box:fill-box;transform-origin:center;transform:scale(0)}
+.done #badge1{animation:pop .35s cubic-bezier(.2,.9,.3,1.4) forwards}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+/* option 2 riding the bar */
+.ride-wrap{width:100%;max-width:340px;position:relative;padding-top:38px}
+.ride-track{height:14px;background:#e9dfca;border-radius:99px;position:relative}
+.ride-fill{height:100%;width:0;background:var(--a);border-radius:99px}
+.ride-wrap.go .ride-fill{transition:width 2s cubic-bezier(.25,.7,.3,1);width:calc(100% - 44px)}
+.ride-wrap.done .ride-fill{background:var(--good)}
+.ride-paper{position:absolute;top:0;left:0;width:30px;filter:drop-shadow(0 2px 3px rgba(20,16,13,.25))}
+.ride-wrap.go .ride-paper{transition:left 2s cubic-bezier(.25,.7,.3,1);left:calc(100% - 74px)}
+#stage2.saving .ride-paper{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-4px) rotate(3deg)}}
+.ride-safe{position:absolute;right:0;top:26px;width:40px}
+.ride-pct{font-weight:700;color:var(--ah);min-height:24px}
+/* option 3 writing the receipt */
+.paper3{width:170px;background:#fff;border-radius:8px 8px 0 0;padding:16px 16px 20px;box-shadow:0 6px 18px rgba(20,16,13,.12);position:relative;animation:sway 2.4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+.paper3:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 7px,#fff 0) 0 0/14px 14px repeat-x,linear-gradient(45deg,transparent 7px,#fff 0) 7px 0/14px 14px repeat-x}
+.ln{height:9px;border-radius:99px;background:#e3dccb;margin-bottom:10px;width:0}
+.saving .ln{transition:width .45s ease forwards}
+.saving .ln:nth-child(1){width:82%;transition-delay:.1s}
+.saving .ln:nth-child(2){width:64%;transition-delay:.55s}
+.saving .ln:nth-child(3){width:74%;transition-delay:1s}
+.saving .ln:nth-child(4){width:46%;transition-delay:1.45s;background:#cdbf9f}
+#ck3 circle,#ck3 path{stroke-dasharray:120;stroke-dashoffset:120}
+.done #ck3 circle{transition:stroke-dashoffset .5s ease forwards;stroke-dashoffset:0}
+.done #ck3 path{transition:stroke-dashoffset .35s ease .35s forwards;stroke-dashoffset:0}
+.shimmer{width:100%;max-width:320px;height:10px;border-radius:99px;background:#e9dfca;overflow:hidden;position:relative}
+.shimmer i{position:absolute;top:0;bottom:0;width:40%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--a),transparent);opacity:0}
+.saving .shimmer i{opacity:.85;animation:shim 1.1s linear infinite}
+@keyframes shim{from{left:-40%}to{left:100%}}
+/* option 4 dial ring */
+#ring4{stroke-dasharray:213.6;stroke-dashoffset:213.6;transform:rotate(-90deg);transform-origin:center}
+.saving #ring4{transition:stroke-dashoffset 2s cubic-bezier(.25,.7,.3,1);stroke-dashoffset:0}
+.done #ring4{stroke:var(--good)}
+#dial4{transform-box:fill-box;transform-origin:center}
+.saving #dial4{animation:dialturn 2s cubic-bezier(.3,.6,.4,1) forwards}
+@keyframes dialturn{from{transform:rotate(0)}to{transform:rotate(560deg)}}
+.done #dial4{animation:lockfinal .3s ease-out forwards}
+@keyframes lockfinal{from{transform:rotate(560deg)}to{transform:rotate(600deg)}}
+#ck4{transform-box:fill-box;transform-origin:center;transform:scale(0)}
+.done #ck4{animation:pop .35s cubic-bezier(.2,.9,.3,1.4) forwards}
+/* win toast and confetti, same as the live app */
+.win-toast90{position:fixed;z-index:110;left:50%;transform:translateX(-50%);bottom:28px;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 20px 12px 12px;box-shadow:0 12px 32px rgba(20,16,13,.28);animation:winUp90 .32s cubic-bezier(.22,.9,.28,1);max-width:calc(100vw - 32px);cursor:pointer}
+.win-check90{width:36px;height:36px;flex:none;border-radius:50%;background:var(--good);color:#fff;display:flex;align-items:center;justify-content:center}
+.win-txt90{display:flex;flex-direction:column;line-height:1.25}
+.win-txt90 small{font-size:14px;opacity:.85}
+.win-out90{opacity:0;transform:translate(-50%,10px);transition:opacity .25s,transform .25s}
+@keyframes winUp90{from{opacity:0;transform:translate(-50%,16px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.confetti90{position:fixed;inset:0;z-index:105;pointer-events:none}
+.note{color:var(--muted);font-size:14px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Saving receipt animations</h1>
+<p class="sub">Tap Save on each one and watch the full sequence. The saving part plays while the app waits for the server, then your confetti win fires the moment the save lands.</p>
+
+<div class="panel">
+<div class="p-head"><span class="p-num">1</span><h2>Deposit safe</h2></div>
+<p class="p-desc">The receipt slides into the safe slot, the dial spins and locks, and the bar fills underneath.</p>
+<div class="stage" id="stage1">
+<svg id="safe1" width="200" height="165" viewBox="0 0 200 165">
+<g id="rc1"><rect x="62" y="2" width="48" height="42" rx="2" fill="#ffffff" stroke="#d8d2c2"/><rect x="69" y="10" width="34" height="4" rx="2" fill="#c9c0a8"/><rect x="69" y="19" width="26" height="4" rx="2" fill="#c9c0a8"/><rect x="69" y="28" width="30" height="4" rx="2" fill="#c9c0a8"/></g>
+<rect x="35" y="34" width="130" height="112" rx="10" fill="#3a3f4a"/>
+<rect x="45" y="44" width="110" height="92" rx="8" fill="#4a5060"/>
+<rect x="58" y="54" width="54" height="7" rx="3.5" fill="#22262f"/>
+<circle cx="128" cy="98" r="17" fill="#d8dde6" stroke="#9aa3b2" stroke-width="2"/>
+<g id="dial1"><line x1="128" y1="98" x2="128" y2="85" stroke="#5a6270" stroke-width="3" stroke-linecap="round"/><line x1="128" y1="98" x2="139" y2="105" stroke="#5a6270" stroke-width="3" stroke-linecap="round"/><line x1="128" y1="98" x2="117" y2="105" stroke="#5a6270" stroke-width="3" stroke-linecap="round"/></g>
+<circle cx="128" cy="98" r="3.5" fill="#5a6270"/>
+<circle cx="55" cy="54" r="2.5" fill="#2c303a"/><circle cx="55" cy="126" r="2.5" fill="#2c303a"/>
+<g id="badge1"><circle cx="150" cy="128" r="13" fill="#14734b"/><path d="M143.5 128.5l4.5 4.5 8-9" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="48" y="146" width="16" height="7" rx="2" fill="#2c303a"/><rect x="136" y="146" width="16" height="7" rx="2" fill="#2c303a"/>
+</svg>
+<div class="status" id="status1">Ready</div>
+<div class="bar" id="bar1"><div class="fill"></div></div>
+<button class="save-btn" id="btn1" type="button">Save receipt</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="p-head"><span class="p-num">2</span><h2>Riding the bar</h2></div>
+<p class="p-desc">A small receipt rides the front of the progress bar and hops into the safe at the end.</p>
+<div class="stage" id="stage2">
+<div class="ride-wrap" id="ride2">
+<svg class="ride-paper" viewBox="0 0 24 30"><path d="M3 1h15l3 3v25l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="#ffffff" stroke="#d8d2c2"/><rect x="6" y="8" width="12" height="3" rx="1.5" fill="#c9c0a8"/><rect x="6" y="14" width="9" height="3" rx="1.5" fill="#c9c0a8"/><rect x="6" y="20" width="11" height="3" rx="1.5" fill="#c9c0a8"/></svg>
+<div class="ride-track"><div class="ride-fill"></div></div>
+<svg class="ride-safe" viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="36" rx="6" fill="#3a3f4a"/><rect x="9" y="11" width="30" height="26" rx="4" fill="#4a5060"/><circle cx="24" cy="24" r="7" fill="#d8dde6" stroke="#9aa3b2" stroke-width="2"/><circle cx="24" cy="24" r="2" fill="#5a6270"/></svg>
+</div>
+<div class="status" id="status2">Ready</div>
+<div class="ride-pct" id="pct2"></div>
+<button class="save-btn" id="btn2" type="button">Save receipt</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="p-head"><span class="p-num">3</span><h2>Writing the receipt</h2></div>
+<p class="p-desc">The receipt fills in line by line while a shimmer bar runs, then the check draws itself.</p>
+<div class="stage" id="stage3">
+<div style="position:relative">
+<div class="paper3"><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln"></div></div>
+<svg id="ck3" width="44" height="44" viewBox="0 0 44 44" style="position:absolute;right:-14px;bottom:-16px"><circle cx="22" cy="22" r="19" fill="#ffffff" stroke="#14734b" stroke-width="3"/><path d="M14 22.5l5.5 5.5L30 16" fill="none" stroke="#14734b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+<div class="status" id="status3">Ready</div>
+<div class="shimmer" id="shim3"><i></i></div>
+<button class="save-btn" id="btn3" type="button">Save receipt</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="p-head"><span class="p-num">4</span><h2>Dial ring</h2></div>
+<p class="p-desc">A progress ring fills around the safe dial while it turns, then locks with a final twist.</p>
+<div class="stage" id="stage4">
+<svg width="150" height="150" viewBox="0 0 150 150">
+<circle cx="75" cy="75" r="34" fill="none" stroke="#e9dfca" stroke-width="9"/>
+<circle id="ring4" cx="75" cy="75" r="34" fill="none" stroke="#e8821e" stroke-width="9" stroke-linecap="round"/>
+<circle cx="75" cy="75" r="24" fill="#4a5060"/>
+<g id="dial4"><line x1="75" y1="75" x2="75" y2="58" stroke="#d8dde6" stroke-width="4" stroke-linecap="round"/><line x1="75" y1="75" x2="90" y2="84" stroke="#d8dde6" stroke-width="4" stroke-linecap="round"/><line x1="75" y1="75" x2="60" y2="84" stroke="#d8dde6" stroke-width="4" stroke-linecap="round"/></g>
+<circle cx="75" cy="75" r="4.5" fill="#d8dde6"/>
+<g id="ck4"><circle cx="75" cy="75" r="13" fill="#14734b"/><path d="M68.5 75.5l4.5 4.5 8-9" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
+<div class="status" id="status4">Ready</div>
+<button class="save-btn" id="btn4" type="button">Save receipt</button>
+</div>
+</div>
+
+<p class="note">In the real app the saving part lasts as long as the server takes. The bar creeps up while it waits and completes the moment the save is confirmed, and a failed save keeps the error message you already get today with no confetti.</p>
+</div>
+<script>
+function celebrate(total){
+  var old=document.querySelector('.win-toast90');if(old)old.remove();
+  var t=document.createElement('div');t.className='win-toast90';
+  t.innerHTML='<span class="win-check90"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span class="win-txt90"><strong>Receipt saved</strong><small>$'+total+' total</small></span>';
+  document.body.appendChild(t);
+  var done=false;var kill=function(){if(done)return;done=true;t.classList.add('win-out90');setTimeout(function(){t.remove()},280)};
+  t.addEventListener('click',kill);setTimeout(kill,3500);
+  confetti(t);
+}
+function confetti(anchor){
+  var cv=document.createElement('canvas');cv.className='confetti90';document.body.appendChild(cv);
+  var ctx=cv.getContext('2d');if(!ctx){cv.remove();return}
+  var W=cv.width=window.innerWidth,H=cv.height=window.innerHeight;
+  var r=anchor.getBoundingClientRect();var ox=r.left+r.width/2,oy=r.top+6;
+  var cols=['#e8821e','#14734b','#2f7fd0','#e2543e','#f2b134','#8b5cf6'];var ps=[],i;
+  for(i=0;i<90;i++){var a=-Math.PI/2+(Math.random()-0.5)*1.9,sp=6+Math.random()*7;ps.push({x:ox,y:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,w:5+Math.random()*5,h:7+Math.random()*6,c:cols[i%cols.length],rot:Math.random()*Math.PI,vr:(Math.random()-0.5)*0.3,ph:Math.random()*Math.PI*2})}
+  var t0=performance.now();
+  function frame(t){var el=(t-t0)/1000;ctx.clearRect(0,0,W,H);var alive=false;
+    for(var j=0;j<ps.length;j++){var q=ps[j];if(el>2.6)break;q.vy+=0.22;q.x+=q.vx+Math.sin(el*9+q.ph)*1.4;q.y+=q.vy;q.vx*=0.99;q.rot+=q.vr;var fade=el<2?1:Math.max(0,1-(el-2)/0.6);
+      if(q.y<H+20&&fade>0){alive=true;ctx.save();ctx.globalAlpha=fade;ctx.translate(q.x,q.y);ctx.rotate(q.rot);ctx.fillStyle=q.c;ctx.fillRect(-q.w/2,-q.h/2,q.w,q.h*Math.abs(Math.sin(el*7+q.ph))*0.9+0.6);ctx.restore()}}
+    if(alive&&el<2.8)requestAnimationFrame(frame);else cv.remove()}
+  requestAnimationFrame(frame);
+}
+function savingText(el){el.innerHTML='Saving receipt <span class="dots"><i>.</i><i>.</i><i>.</i></span>'}
+function wire(n,setup,doneFn){
+  var btn=document.getElementById('btn'+n),stage=document.getElementById('stage'+n),status=document.getElementById('status'+n);
+  btn.addEventListener('click',function(){
+    if(btn.disabled)return;btn.disabled=true;
+    stage.classList.remove('done');stage.classList.add('saving');savingText(status);
+    if(setup)setup();
+    setTimeout(function(){
+      stage.classList.remove('saving');stage.classList.add('done');status.textContent='Saved';celebrate('51.79');
+      if(doneFn)doneFn();
+      setTimeout(function(){stage.classList.remove('done');status.textContent='Ready';btn.disabled=false;if(setup)setup(true)},4200);
+    },2000);
+  });
+}
+wire(1,function(reset){
+  var bar=document.getElementById('bar1');
+  bar.classList.remove('go','done');
+  if(!reset){void bar.offsetWidth;bar.classList.add('go')}
+},function(){document.getElementById('bar1').classList.add('done')});
+var pctTimer=null;
+wire(2,function(reset){
+  var ride=document.getElementById('ride2'),pct=document.getElementById('pct2');
+  ride.classList.remove('go','done');pct.textContent='';
+  if(pctTimer){clearInterval(pctTimer);pctTimer=null}
+  if(reset)return;
+  void ride.offsetWidth;ride.classList.add('go');
+  var t0=Date.now();pctTimer=setInterval(function(){var p=Math.min(100,Math.round((Date.now()-t0)/2000*100));pct.textContent=p+'%';if(p>=100){clearInterval(pctTimer);pctTimer=null}},50);
+},function(){document.getElementById('ride2').classList.add('done')});
+wire(3,null,null);
+wire(4,null,null);
+</script>
+</body>
+</html>
