@@ -48,7 +48,7 @@ h1{font-size:28px;margin:0 0 8px}
 #e1plane{position:absolute;left:30px;top:44px;width:44px;opacity:0;z-index:3}
 #e1box{position:absolute;right:8px;top:78px;width:64px;z-index:2}
 #e1flag{position:absolute;right:16px;top:56px;width:5px;height:22px;background:var(--bad);border-radius:3px;transform-origin:bottom center;transform:rotate(90deg);z-index:2}
-#e1peek{position:absolute;right:30px;top:96px;width:26px;height:16px;background:#fff;border:2px solid #d8d2c2;border-radius:3px;transform:rotate(-8deg);opacity:0;z-index:1}
+#e1peek{position:absolute;right:36px;top:97px;width:26px;height:16px;background:#fff;border:2px solid #d8d2c2;border-radius:3px;transform:rotate(-8deg);opacity:0;z-index:4}
 #e1trail{position:absolute;left:70px;top:64px;width:180px;border-top:3px dotted #c9b98f;opacity:0}
 .cloud{position:absolute;background:#fff;border-radius:99px;opacity:.85}
 .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
@@ -82,12 +82,12 @@ h1{font-size:28px;margin:0 0 8px}
 #e2env{left:8px;top:40px;transform:scale(.8);z-index:2}
 #e2truckwrap{position:absolute;left:0;top:52px;width:120px;z-index:2}
 .house{position:absolute;top:8px;width:36px;z-index:1}
-#e2h1{left:172px}#e2h2{left:226px}#e2h3{left:280px}
+#e2h1{left:172px}#e2h2{left:226px}#e2h3{left:272px}
 .hflag{position:absolute;top:30px;width:4px;height:14px;background:var(--bad);border-radius:2px;transform-origin:bottom center;transform:rotate(90deg)}
-#e2f1{left:196px}#e2f2{left:250px}#e2f3{left:304px}
+#e2f1{left:196px}#e2f2{left:250px}#e2f3{left:296px}
 .mini2{position:absolute;width:26px;height:18px;background:#fff;border:2px solid #d8d2c2;border-radius:3px;opacity:0;z-index:3}
-#e2m1{left:138px;top:56px}#e2m2{left:200px;top:56px}#e2m3{left:258px;top:56px}
-#e2beep{position:absolute;right:2px;top:34px;background:#fff;border:2px solid var(--line);border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700;color:var(--ah);opacity:0;z-index:4}
+#e2m1{left:138px;top:56px}#e2m2{left:200px;top:56px}#e2m3{left:250px;top:56px}
+#e2beep{position:absolute;right:44px;top:18px;background:#fff;border:2px solid var(--line);border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700;color:var(--ah);opacity:0;z-index:4}
 .play #e2env{animation:e2env 6s ease forwards}
 @keyframes e2env{0%,10%{transform:translate(0,0) scale(.8);opacity:1}20%,100%{transform:translate(38px,12px) scale(.5);opacity:0}}
 .play #e2truckwrap{animation:e2drive 6s cubic-bezier(.3,.7,.3,1) forwards}
@@ -161,11 +161,11 @@ h1{font-size:28px;margin:0 0 8px}
 .play #e4t2{animation:pop .3s ease 2.75s forwards}
 .play #e4t3{animation:pop .3s ease 4.05s forwards}
 .play #e4t4{animation:pop .3s ease 5.35s forwards}
-.play #e4av1{animation:avb .35s ease 1.45s}
-.play #e4av2{animation:avb .35s ease 2.75s}
-.play #e4av3{animation:avb .35s ease 4.05s}
-.play #e4av4{animation:avb .35s ease 5.35s}
-@keyframes avb{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.play #e4av1{animation:avb .55s ease 1.45s}
+.play #e4av2{animation:avb .55s ease 2.75s}
+.play #e4av3{animation:avb .55s ease 4.05s}
+.play #e4av4{animation:avb .55s ease 5.35s}
+@keyframes avb{0%{transform:scale(1)}40%{transform:scale(1.24)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
 </head>
